@@ -76,7 +76,7 @@ const ManageUser = () => {
                     throw new Error("No authentication token found.");
                 }
 
-                const response = await fetch(`${API_URL}/api/auth/${resellerId}`, {
+                const response = await fetch(`${API_URL}/api/auth/users/${resellerId}`, {
                     headers: {
                         Authorization: `Bearer ${token}`,
                     },
@@ -109,11 +109,15 @@ const ManageUser = () => {
 
     useEffect(() => {
         const term = searchTerm.toLowerCase();
-        const filtered = allUsers.filter((user) =>
-            Object.values(user).some((value) =>
-                value.toString().toLowerCase().includes(term)
-            )
-        );
+    const filtered = allUsers.filter((user) =>
+        Object.values(user).some((value) => {
+            // Ensure value is not null or undefined before calling toString()
+            if (value === null || value === undefined) {
+                return false;
+            }
+            return value.toString().toLowerCase().includes(term);
+        })
+    );
         setFilteredUsers(filtered);
     }, [searchTerm, allUsers]); // Depend on allUsers to re-filter when data changes
 
@@ -226,7 +230,7 @@ const ManageUser = () => {
                         throw new Error("No authentication token found.");
                     }
 
-                    const response = await fetch(`${API_URL}/api/auth/users/${selectedUser._id}`, {
+                    const response = await fetch(`${API_URL}/api/auth/deleteuser/${selectedUser._id}`, {
                         method: "DELETE",
                         headers: {
                             Authorization: `Bearer ${token}`,
@@ -269,12 +273,12 @@ const ManageUser = () => {
     };
 
     return (
-        <div className="flex min-h-screen bg-gray-100">
+        <div className="flex h-screen bg-gray-100">
             <Toaster />
             <Sidebar />
-            <div className="flex-1 flex flex-col">
+            <div className="flex-1 flex flex-col overflow-y-auto">
                 <Header />
-                <div className="p-6">
+                <div className="p-6 flex-1 flex flex-col">
                     <h1 className="text-2xl font-bold mb-4 text-black">Manage User</h1>
                     <div className="flex items-center justify-between mb-4">
                         <button
@@ -305,10 +309,10 @@ const ManageUser = () => {
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto rounded-lg shadow-md">
+                    <div className="flex-1 overflow-y-auto rounded-lg shadow-md">
                         <table className="w-full border-collapse bg-white text-sm rounded-lg overflow-hidden">
                             <thead>
-                                <tr className="bg-blue-500 text-white text-left">
+                                <tr className="bg-blue-500 text-white text-left sticky top-0">
                                     <th className="px-2 py-1 border border-gray-300">Sr. No</th>
                                     <th className="px-2 py-1 border border-gray-300">Name</th>
                                     <th className="px-2 py-1 border border-gray-300">Reseller Name</th>
@@ -344,16 +348,18 @@ const ManageUser = () => {
                                                         onClick={() => handleOpenResellerProfile(user.referanceid)}
                                                         className="text-blue-600 hover:underline"
                                                     >
-                                                        {user.referanceid}
+                                                        {user.resellerName || user.referanceid}
                                                     </button>
                                                 ) : (
-                                                    user.referanceid // Fallback if reseller is not populated
+                                                    "N/A"
                                                 )}
                                             </td>
                                             <td className="px-2 py-1 border border-gray-300">{user.mobile_number}</td>
                                             <td className="px-2 py-1 border border-gray-300">{user.email}</td>
                                             <td className="px-2 py-1 border border-gray-300">{user.role}</td>
-                                            <td className="px-2 py-1 border border-gray-300">{user.creationdate}</td>
+                                            <td className="px-2 py-1 border border-gray-300">
+                                            {new Date(user.creationdate).toLocaleDateString()}
+                                            </td>
                                             <td className="px-2 py-1 border border-gray-300">{user.credits}</td>
                                             <td className="px-2 py-1 border border-gray-300 flex justify-center items-center gap-2">
                                                 <button

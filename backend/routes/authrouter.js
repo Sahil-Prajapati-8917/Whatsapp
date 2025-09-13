@@ -391,7 +391,7 @@ router.post('/:api', async (req, res) => {
     }
 });
 
-router.get('/:id', async (req, res) => {
+router.get('/users/:id', async (req, res) => {
   const { id } = req.params;
 
   try {
@@ -400,7 +400,7 @@ router.get('/:id', async (req, res) => {
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
-    res.status(200).json({ user });
+    res.status(200).json({ reseller: user });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -551,7 +551,33 @@ router.get('/:api', async (req, res) => {
         return res.status(403).json({ error: 'Access denied for this role.' });
       }
 
-      const allUsers = await usersCollection.find(query).toArray();
+      const allUsers = await usersCollection.aggregate([
+          { $match: query },
+          {
+              $lookup: {
+                  from: "users",
+                  localField: "referanceid",
+                  foreignField: "_id",
+                  as: "resellerInfo"
+              }
+          },
+          {
+              $unwind: {
+                  path: "$resellerInfo",
+                  preserveNullAndEmptyArrays: true
+              }
+          },
+          {
+              $addFields: {
+                  resellerName: { $ifNull: ["$resellerInfo.username", null] }
+              }
+          },
+          {
+              $project: {
+                  resellerInfo: 0 // Exclude the temporary resellerInfo field
+              }
+          }
+      ]).toArray();
       return res.status(200).json({ users: allUsers });
 
     } catch (err) {
@@ -831,6 +857,104 @@ router.put('/:api', async (req, res) => {
   }
 });
 
+router.put('/users/:id/credits', async (req, res) => {
+  try {
+    const token = req.headers.authorization?.split(' ')[1];
+    if (!token) {
+      return res.status(401).json({ error: 'No token provided' });
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const requesterId = decoded.id; // The ID of the user making the request (admin/reseller)
+
+    const usersCollection = getDynamicCollection("users");
+    const requesterUser = await usersCollection.findOne({ _id: new ObjectId(requesterId) });
+
+    if (!requesterUser) {
+      return res.status(404).json({ error: 'Requester user not found' });
+    }
+
+    if (requesterUser.role !== 'reseller' && requesterUser.role !== 'admin') {
+      return res.status(403).json({ error: 'Access denied. Only resellers and administrators can manage credits.' });
+    }
+
+    const targetUserId = req.params.id; // The ID of the user whose credits are being updated
+    const { amount } = req.body;
+    const creditChangeAmount = parseInt(amount, 10);
+
+    if (!targetUserId || isNaN(creditChangeAmount) || creditChangeAmount === 0) {
+      return res.status(400).json({ error: 'User ID and a valid non-zero credit change value are required' });
+    }
+
+    const targetUser = await usersCollection.findOne({ _id: new ObjectId(targetUserId) });
+
+    if (!targetUser) {
+      return res.status(404).json({ error: 'Target user not found' });
+    }
+
+    // Resellers can only manage credits for users they referred
+    if (requesterUser.role === 'reseller') {
+      if (!targetUser.referanceid || !targetUser.referanceid.equals(new ObjectId(requesterId))) {
+        return res.status(403).json({ error: 'Access denied. Resellers can only manage credits for users they referred.' });
+      }
+    }
+
+    let newRequesterCredits = requesterUser.credits;
+    let newTargetUserCredits = targetUser.credits;
+
+    if(requesterUser.role === 'reseller' ){
+
+      if (creditChangeAmount > 0) { // Requester is giving credits to the target user
+        if (requesterUser.credits < creditChangeAmount) {
+          return res.status(400).json({ error: 'Insufficient credits in your account to transfer.' });
+      }
+      newRequesterCredits -= creditChangeAmount;
+      newTargetUserCredits += creditChangeAmount;
+    } else { 
+      const absoluteAmount = Math.abs(creditChangeAmount);
+      if (targetUser.credits < absoluteAmount) {
+        return res.status(400).json({ error: 'Target user does not have enough credits to deduct.' });
+      }
+      newRequesterCredits += absoluteAmount;
+      newTargetUserCredits -= absoluteAmount;
+    }
+  } else if(requesterUser.role === 'admin'){
+      // Admins can add or deduct credits without affecting their own balance
+      if (creditChangeAmount > 0) { // Admin is giving credits to the target user
+        newTargetUserCredits += creditChangeAmount;
+      } else { // Admin is deducting credits from the target user
+        const absoluteAmount = Math.abs(creditChangeAmount);
+        if (targetUser.credits < absoluteAmount) {
+          return res.status(400).json({ error: 'Target user does not have enough credits to deduct.' });
+        }
+        newTargetUserCredits -= absoluteAmount;
+      }
+    }
+
+    // Update requester's credits
+    await usersCollection.updateOne(
+      { _id: new ObjectId(requesterId) },
+      { $set: { credits: newRequesterCredits, lastchangedate: new Date() } }
+    );
+
+    // Update target user's credits
+    await usersCollection.updateOne(
+      { _id: new ObjectId(targetUserId) },
+      { $set: { credits: newTargetUserCredits, lastchangedate: new Date() } }
+    );
+
+    res.status(200).json({
+      message: 'User credits updated successfully',
+      newCredits: newTargetUserCredits, // Credits of the target user
+      requesterNewCredits: newRequesterCredits // Credits of the requester
+    });
+
+  } catch (err) {
+    console.error("Error in /users/:id/credits:", err);
+    return res.status(400).json({ error: err.message });
+  }
+});
+
 router.put('/campaigns/:id', async (req, res) => {
   try {
     const token = req.headers.authorization?.split(' ')[1];
@@ -884,6 +1008,10 @@ router.put('/campaigns/:id', async (req, res) => {
     return res.status(400).json({ error: err.message });
   }
 });
+
+
+
+
 
 router.put('/deduct-credits-from-campaign-user/:campaignId', async (req, res) => {
   try {

@@ -1,5 +1,5 @@
 // File: src/pages/allcampaign.jsx
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
 import { CiEdit, CiSearch, CiImport } from "react-icons/ci";
@@ -30,48 +30,63 @@ const AllCampaign = () => {
     // new state for message popup
     const [showMessagePopup, setShowMessagePopup] = useState(false);
     const [selectedMessageCampaign, setSelectedMessageCampaign] = useState(null);
+    const [showMobileNumberPopup, setShowMobileNumberPopup] = useState(false); // New state for mobile number popup
+    const [selectedMobileNumberCampaign, setSelectedMobileNumberCampaign] = useState(null); // New state for selected campaign for mobile numbers
 
     const deletePopupRef = useRef(null);
     const editPopupRef = useRef(null);
     const messagePopupRef = useRef(null);
     const deductCreditPopupRef = useRef(null); // New ref for deduct credit popup
+    const mobileNumberPopupRef = useRef(null); // New ref for mobile number popup
+
+    // Helper function to truncate message
+    const truncateMessage = (message, maxLength) => {
+        if (!message) return "";
+        const strippedMessage = message.replace(/<[^>]*>?/gm, ''); // Remove HTML tags
+        if (strippedMessage.length > maxLength) {
+            return strippedMessage.substring(0, maxLength) + "...";
+        }
+        return strippedMessage;
+    };
+
+    const fetchCampaigns = useCallback(async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                throw new Error('No authentication token found.');
+            }
+            const promise = axios.get(`${import.meta.env.VITE_API_URL}/api/auth/a_campaigns`, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+
+            toast.promise(promise, {
+                loading: 'Fetching campaigns...',
+                success: 'Campaigns loaded!',
+                error: 'Failed to load campaigns.',
+            });
+
+            const response = await promise;
+            // Add a 'withButton' property based on whether deductedCredits exist
+            const campaignsWithButtonInfo = response.data.campaigns.map(campaign => ({
+                ...campaign,
+                withButton: campaign.deductedCredits > 0 // Assuming campaigns with deducted credits are "with button"
+            }));
+            setCampaigns(campaignsWithButtonInfo);
+        } catch (err) {
+            setError(err.message || 'Failed to fetch campaigns.');
+        } finally {
+            setLoading(false);
+        }
+    }, []); // Empty dependency array for useCallback
 
     // Fetch campaigns from API
     useEffect(() => {
-        const fetchCampaigns = async () => {
-            try {
-                const token = localStorage.getItem('token');
-                if (!token) {
-                    throw new Error('No authentication token found.');
-                }
-                const promise = axios.get(`${import.meta.env.VITE_API_URL}/api/auth/a_campaigns`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                });
-
-                toast.promise(promise, {
-                    loading: 'Fetching campaigns...',
-                    success: 'Campaigns loaded!',
-                    error: 'Failed to load campaigns.',
-                });
-
-                const response = await promise;
-                // Add a 'withButton' property based on whether deductedCredits exist
-                const campaignsWithButtonInfo = response.data.campaigns.map(campaign => ({
-                    ...campaign,
-                    withButton: campaign.deductedCredits > 0 // Assuming campaigns with deducted credits are "with button"
-                }));
-                setCampaigns(campaignsWithButtonInfo);
-            } catch (err) {
-                setError(err.message || 'Failed to fetch campaigns.');
-            } finally {
-                setLoading(false);
-            }
-        };
-
         fetchCampaigns();
-    }, []);
+    }, [fetchCampaigns]); // Depend on fetchCampaigns
 
     // Filter campaigns by search
     useEffect(() => {
@@ -162,6 +177,17 @@ const AllCampaign = () => {
         setSelectedMessageCampaign(null);
     };
 
+    // Open/Close Mobile Number Popup
+    const handleOpenMobileNumberPopup = (campaign) => {
+        setSelectedMobileNumberCampaign(campaign);
+        setShowMobileNumberPopup(true);
+    };
+
+    const handleCloseMobileNumberPopup = () => {
+        setShowMobileNumberPopup(false);
+        setSelectedMobileNumberCampaign(null);
+    };
+
     // Open/Close Deduct Credit Popup
     const handleOpenDeductCreditPopup = (campaign) => {
         setSelectedCampaign(campaign);
@@ -175,6 +201,22 @@ const AllCampaign = () => {
         setDeductAmount("");
     };
 
+    const handleCopyMessage = () => {
+        if (selectedMessageCampaign?.message) {
+            navigator.clipboard.writeText(selectedMessageCampaign.message)
+                .then(() => toast.success("Message copied to clipboard!"))
+                .catch(() => toast.error("Failed to copy message."));
+        }
+    };
+
+    const handleCopyMobileNumbers = () => {
+        if (selectedMobileNumberCampaign?.mobienumbers) {
+            navigator.clipboard.writeText(selectedMobileNumberCampaign.mobienumbers)
+                .then(() => toast.success("Mobile numbers copied to clipboard!"))
+                .catch(() => toast.error("Failed to copy mobile numbers."));
+        }
+    };
+
     const handleDeductCredits = async () => {
         if (selectedCampaign && deductAmount) {
             try {
@@ -182,32 +224,30 @@ const AllCampaign = () => {
                 if (!token) {
                     throw new Error('No authentication token found.');
                 }
-                const promise = axios.get(`${import.meta.env.VITE_API_URL}/api/auth/a_campaigns`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`
+                const amountToDeduct = parseInt(deductAmount, 10);
+                if (isNaN(amountToDeduct) || amountToDeduct <= 0) {
+                    toast.error("Please enter a valid positive amount to deduct.");
+                    return;
+                }
+
+                const response = await axios.put(
+                    `${import.meta.env.VITE_API_URL}/api/auth/deduct-credits-from-campaign-user/${selectedCampaign._id}`,
+                    { amount: amountToDeduct },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`
+                        }
                     }
-                });
+                );
 
-                toast.promise(promise, {
-                    loading: 'Fetching campaigns...',
-                    success: 'Campaigns loaded!',
-                    error: 'Failed to load campaigns.',
-                });
-
-                const response = await promise;
-                // Add a 'withButton' property based on whether deductedCredits exist
-                const campaignsWithButtonInfo = response.data.campaigns.map(campaign => ({
-                    ...campaign,
-                    withButton: campaign.deductedCredits > 0 // Assuming campaigns with deducted credits are "with button"
-                }));
-                setCampaigns(campaignsWithButtonInfo);
+                toast.success(response.data.message);
+                handleCloseDeductCreditPopup();
+                fetchCampaigns(); // Re-fetch campaigns to update the credits displayed in the table
             } catch (err) {
-                setError(err.message || 'Failed to fetch campaigns.');
-            } finally {
-                setLoading(false);
+                toast.error(err.response?.data?.error || 'Failed to deduct credits.');
             }
-        } // Closing brace for if (selectedCampaign && deductAmount)
-    }; // Closing brace for handleDeductCredits
+        }
+    };
 
     // Close popup when clicking outside
     useEffect(() => {
@@ -224,12 +264,15 @@ const AllCampaign = () => {
             if (showDeductCreditPopup && deductCreditPopupRef.current && !deductCreditPopupRef.current.contains(event.target)) {
                 handleCloseDeductCreditPopup();
             }
+            if (showMobileNumberPopup && mobileNumberPopupRef.current && !mobileNumberPopupRef.current.contains(event.target)) {
+                handleCloseMobileNumberPopup();
+            }
         };
         document.addEventListener("mousedown", handleClickOutside);
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
-    }, [showDeletePopup, showEditPopup, showMessagePopup, showDeductCreditPopup]);
+    }, [showDeletePopup, showEditPopup, showMessagePopup, showDeductCreditPopup, showMobileNumberPopup]);
 
     return (
         <div className="flex w-screen h-screen">
@@ -270,7 +313,7 @@ const AllCampaign = () => {
                         
                             <table className="w-full border-collapse text-sm border border-gray-300">
                                 <thead>
-                                    <tr className="bg-blue-500 text-white text-left text-sm">
+                                    <tr className="bg-blue-500 text-white text-left text-sm sticky top-0">
                                         <th className="px-2 py-1 border border-gray-300">Sr.No</th>
                                         <th className="px-2 py-1 border border-gray-300">Name</th>
                                         <th className="px-2 py-1 border border-gray-300">Number</th>
@@ -283,7 +326,19 @@ const AllCampaign = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {filteredCampaigns.length > 0 ? (
+                                    {loading ? (
+                                        <tr>
+                                            <td colSpan="9" className="text-center py-4 text-gray-500">
+                                                Loading campaigns...
+                                            </td>
+                                        </tr>
+                                    ) : error ? (
+                                        <tr>
+                                            <td colSpan="9" className="text-center py-4 text-red-500">
+                                                Error: {error}
+                                            </td>
+                                        </tr>
+                                    ) : filteredCampaigns.length > 0 ? (
                                         filteredCampaigns.map((c, index) => {
                                             const option = statusOptions.find((o) => o.name === c.status);
                                             const statusClass = option ? option.color : "bg-gray-100 text-gray-600";
@@ -291,15 +346,21 @@ const AllCampaign = () => {
                                                 <tr key={c._id} className="hover:bg-gray-100 text-black">
                                                     <td className="px-2 py-1 border border-gray-300">{index + 1}</td>
                                                     <td className="px-2 py-1 border border-gray-300">{c.campaignname}</td>
-                                                    <td className="px-2 py-1 border border-gray-300">{c.mobienumbers}</td>
+                                                    <td
+                                                        className="px-2 py-1 border border-gray-300 cursor-pointer text-blue-600 hover:underline max-w-xs overflow-hidden text-ellipsis whitespace-nowrap"
+                                                        onClick={() => handleOpenMobileNumberPopup(c)}
+                                                        title="Click to view full mobile numbers"
+                                                    >
+                                                        <span className="truncate max-w-[20ch]">{c.mobienumbers}</span>
+                                                    </td>
                                                     <td className="px-2 py-1 border border-gray-300">{new Date(c.startdate).toLocaleDateString()}</td>
                                                     <td className="px-2 py-1 border border-gray-300">{c.deductedCredits || 0}</td> {/* Display deducted credits */}
                                                     <td
                                                         className="px-2 py-1 border border-gray-300 cursor-pointer text-blue-600 hover:underline max-w-xs overflow-hidden text-ellipsis whitespace-nowrap"
                                                         onClick={() => handleOpenMessagePopup(c)}
                                                         title="Click to view full message"
-                                                        dangerouslySetInnerHTML={{ __html: c.message }}
                                                     >
+                                                        {truncateMessage(c.message, 50)}
                                                     </td>
                                                     <td className="px-2 py-1 border border-gray-300 text-center"
                                                         onClick={() => handleOpenEditPopup(c)} 
@@ -342,7 +403,7 @@ const AllCampaign = () => {
                                         })
                                     ) : (
                                         <tr>
-                                            <td colSpan="12" className="text-center py-3 text-gray-500 border border-gray-300">
+                                            <td colSpan="9" className="text-center py-3 text-gray-500 border border-gray-300">
                                                 No campaigns found
                                             </td>
                                         </tr>
@@ -394,14 +455,14 @@ const AllCampaign = () => {
 
             {/* Edit Status Popup */}
             {showEditPopup && selectedCampaign && (
-                <div className="fixed inset-0 flex items-center justify-center bg-black/30 backdrop-blur-sm z-50">
+                <div className="fixed inset-0 flex items-center  justify-center bg-black/30 backdrop-blur-sm z-50">
                     <div
                         ref={editPopupRef}
-                        className="relative bg-white border border-gray-300 rounded-2xl shadow-2xl shadow-blue-300 p-6 w-96"
+                        className="relative bg-white border border-gray-300 rounded-2xl shadow-2xl shadow-blue-300 p-6 w-"
                     >
                         <button
                             onClick={handleCloseEditPopup}
-                            className="absolute top-4 right-1 text-gray-500 hover:text-gray-700 bg-white"
+                            className="absolute top-4 right-4 text-gray-500 hover:text-gray-700 bg-white"
                         >
                             <IoClose size={22} />
                         </button>
@@ -409,7 +470,7 @@ const AllCampaign = () => {
                         <h2 className="text-lg font-bold mb-4 text-black">
                             Edit Status - {selectedCampaign.campaignname}
                         </h2>
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-2 gap-2 ">
                             {statusOptions.map((option) => (
                                 <button
                                     key={option.name}
@@ -444,7 +505,22 @@ const AllCampaign = () => {
                         <div
                             className="text-gray-700 whitespace-pre-wrap break-words"
                             dangerouslySetInnerHTML={{ __html: selectedMessageCampaign.message }}
-                        ></div>
+                        >
+                        </div>
+                        <div className="flex justify-end gap-2 mt-4">
+                            <button
+                                onClick={handleCopyMessage}
+                                className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                            >
+                                Copy Message
+                            </button>
+                            <button
+                                onClick={handleCloseMessagePopup}
+                                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+                            >
+                                Close
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
@@ -489,6 +565,44 @@ const AllCampaign = () => {
                                 className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
                             >
                                 Deduct Credits
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Mobile Number Popup */}
+            {showMobileNumberPopup && selectedMobileNumberCampaign && (
+                <div className="fixed inset-0 flex items-center justify-center bg-black/30 backdrop-blur-sm z-50">
+                    <div
+                        ref={mobileNumberPopupRef}
+                        className="relative bg-white border border-gray-300 rounded-2xl shadow-2xl shadow-blue-300 p-6 w-[400px] max-w-full"
+                    >
+                        <button
+                            onClick={handleCloseMobileNumberPopup}
+                            className="absolute top-4 right-1 text-gray-500 hover:text-gray-700 bg-white"
+                        >
+                            <IoClose size={22} />
+                        </button>
+
+                        <h2 className="text-lg font-bold mb-4 text-black">
+                            {selectedMobileNumberCampaign.campaignname} : Mobile Numbers
+                        </h2>
+                        <div className="text-gray-700 whitespace-pre-wrap break-words">
+                            {selectedMobileNumberCampaign.mobienumbers}
+                        </div>
+                        <div className="flex justify-end gap-2 mt-4">
+                            <button
+                                onClick={handleCopyMobileNumbers}
+                                className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                            >
+                                Copy Numbers
+                            </button>
+                            <button
+                                onClick={handleCloseMobileNumberPopup}
+                                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+                            >
+                                Close
                             </button>
                         </div>
                     </div>
