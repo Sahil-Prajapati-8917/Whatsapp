@@ -1,92 +1,75 @@
 // src/components/Dashboard.js
-import { useState, useEffect } from "react";
-import Header from "../components/Header";
-import Sidebar from "../components/Sidebar";
+import { useState, useEffect, useMemo } from "react";
+import useSWR from "swr";
 import { toast } from "react-hot-toast";
+import fetcher from "../utils/fetcher";
 
 const Dashboard = () => {
-    const [campaignStats, setCampaignStats] = useState({
-        running: 0,
-        pending: 0,
-        sent: 0,
-        failed: 0,
-        delivered: 0,
-        completed: 0,
-        cancelled: 0,
-        total: 0,
-    });
-    const [totalCredits, setTotalCredits] = useState(0);
+    const token = localStorage.getItem("token");
+
+    const { data: campaignData, error: campaignError, isLoading: campaignsLoading } = useSWR(
+        token ? `${import.meta.env.VITE_API_URL}/api/auth/campaigns` : null,
+        fetcher
+    );
+
+    const { data: creditsData, error: creditsError, isLoading: creditsLoading } = useSWR(
+        token ? `${import.meta.env.VITE_API_URL}/api/auth/credits` : null,
+        fetcher
+    );
 
     useEffect(() => {
-        const fetchDashboardData = async () => {
-            const token = localStorage.getItem("token");
-            if (!token) {
-                toast.error("Please log in to view dashboard data.");
-                return;
-            }
+        if (!token) {
+            toast.error("Please log in to view dashboard data.");
+        }
+    }, [token]);
 
-            try {
-                // Fetch campaigns
-                const campaignResponse = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/campaigns`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-                const campaignData = await campaignResponse.json();
+    useEffect(() => {
+        if (campaignError) {
+            toast.error(campaignError.message || "Failed to fetch campaigns");
+            console.error("Error fetching campaigns:", campaignError);
+        }
+        if (creditsError) {
+            toast.error(creditsError.message || "Failed to fetch credits");
+            console.error("Error fetching credits:", creditsError);
+        }
+    }, [campaignError, creditsError]);
 
-                if (!campaignResponse.ok) {
-                    throw new Error(campaignData.error || "Failed to fetch campaigns");
-                }
-
-                const campaigns = campaignData.campaigns;
-                const stats = {
-                    running: 0,
-                    pending: 0,
-                    sent: 0,
-                    failed: 0,
-                    delivered: 0,
-                    completed: 0,
-                    cancelled: 0,
-                    total: campaigns.length,
-                };
-
-                campaigns.forEach(campaign => {
-                    if (campaign.status === "running") stats.running++;
-                    else if (campaign.status === "pending") stats.pending++;
-                    else if (campaign.status === "sent") stats.sent++;
-                    else if (campaign.status === "failed") stats.failed++;
-                    else if (campaign.status === "delivered") stats.delivered++;
-                    else if (campaign.status === "completed") stats.completed++;
-                    else if (campaign.status === "Cancelled") stats.cancelled++;
-                });
-                setCampaignStats(stats);
-
-                // Fetch credits
-                const creditsResponse = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/credits`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-                const creditsData = await creditsResponse.json();
-
-                if (!creditsResponse.ok) {
-                    throw new Error(creditsData.error || "Failed to fetch credits");
-                }
-                setTotalCredits(creditsData.credits);
-
-            } catch (error) {
-                toast.error(error.message);
-                console.error("Error fetching dashboard data:", error);
-            }
+    const campaignStats = useMemo(() => {
+        const stats = {
+            running: 0,
+            pending: 0,
+            sent: 0,
+            failed: 0,
+            delivered: 0,
+            completed: 0,
+            cancelled: 0,
+            total: 0,
         };
 
-        fetchDashboardData();
-    }, []);
+        if (campaignData && Array.isArray(campaignData.campaigns)) {
+            const campaigns = campaignData.campaigns;
+            stats.total = campaigns.length;
+            campaigns.forEach(campaign => {
+                if (campaign.status === "running") stats.running++;
+                else if (campaign.status === "pending") stats.pending++;
+                else if (campaign.status === "sent") stats.sent++;
+                else if (campaign.status === "failed") stats.failed++;
+                else if (campaign.status === "delivered") stats.delivered++;
+                else if (campaign.status === "completed") stats.completed++;
+                else if (campaign.status === "Cancelled") stats.cancelled++;
+            });
+        }
+        return stats;
+    }, [campaignData]);
+
+    const totalCredits = useMemo(() => {
+        return creditsData?.credits || 0;
+    }, [creditsData]);
 
     const stats = [
         { title: "Running Campaign", value: campaignStats.running },
         { title: "Pending Campaign", value: campaignStats.pending },
-        { title: "completed", value: campaignStats.completed },
+        { title: "Completed", value: campaignStats.completed },
         { title: "Cancelled", value: campaignStats.cancelled },
         { title: "Total Credit", value: totalCredits },
         { title: "Total Campaigns", value: campaignStats.total },
@@ -100,15 +83,23 @@ const Dashboard = () => {
         </div>
     );
 
+    if (campaignsLoading || creditsLoading) {
+        return (
+            <div className="flex h-screen w-full items-center justify-center bg-gray-100">
+                <p className="text-xl text-gray-700">Loading dashboard ...</p>
+            </div>
+        );
+    }
+
     return (
-        <div className="flex w-screen h-screen overflow-hidden">
+        <div className="flex mt-5 h-screen overflow-hidden">
             {/* Sidebar */}
-            <Sidebar />
+            {/* <Sidebar /> */}
 
             {/* Main Content */}
-            <div className="flex-1 flex flex-col bg-gray-100">
+            <div className="flex-1 flex flex-col ">
                 {/* Header */}
-                <Header />
+                {/* <Header /> */}
 
                 {/* Dashboard Title */}
                 <div>

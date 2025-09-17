@@ -35,7 +35,7 @@ const Login = () => {
                 }
 
                 localStorage.setItem("token", data.token);
-                navigate("/dashboard");
+                 window.location.href = "/dashboard";
                 resolve("Logged in successfully!");
             } catch (err) {
                 reject(err);

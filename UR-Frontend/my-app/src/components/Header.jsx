@@ -1,40 +1,28 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import useSWR from "swr";
 import { CiUser } from "react-icons/ci";
 import { IoIosLogOut } from "react-icons/io";
+import { HiOutlineMenuAlt2 } from "react-icons/hi"; // Import hamburger icon
+import fetcher from "../utils/fetcher";
 
-const Header = () => {
+const Header = ({ toggleSidebar }) => {
     const [open, setOpen] = useState(false);
     const dropdownRef = useRef(null);
     const navigate = useNavigate();
-    const [username, setUsername] = useState("Guest"); // Default username
+
+    const token = localStorage.getItem("token");
+    const { data: userData, error } = useSWR(
+        token ? `${import.meta.env.VITE_API_URL}/api/auth/profile` : null,
+        fetcher
+    );
+
+    const username = userData?.user?.username || "Guest";
 
     useEffect(() => {
-        const fetchProfile = async () => {
-            try {
-                const token = localStorage.getItem("token");
-                if (!token) {
-                    setUsername("Guest");
-                    return;
-                }
-                const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/profile`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-                const data = await response.json();
-                if (response.ok && data.user) {
-                    setUsername(data.user.username);
-                } else {
-                    setUsername("Guest");
-                    console.error("Failed to fetch profile:", data.error);
-                }
-            } catch (error) {
-                setUsername("Guest");
-                console.error("Error fetching profile:", error);
-            }
-        };
-        fetchProfile();
+        if (error) {
+            console.error("Error fetching profile:", error);
+        }
 
         const handleClickOutside = (event) => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -46,15 +34,25 @@ const Header = () => {
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
-    }, []);
+    }, [error]);
 
     const handleLogout = () => {
         localStorage.removeItem("token");
-        navigate("/");
+         window.location.href = "/";
+        
     };
 
     return (
-        <header className="flex justify-end items-center bg-white px-8 py-4 border-b border-gray-300 relative">
+        <header className="flex w-full mb-5 justify-between md:justify-end items-center bg-white pr-4 md:px-8 py-4 border-b border-gray-300 fixed top-0 z-40">
+            <div className="md:hidden">
+                <button onClick={toggleSidebar} className="bg-transparent text-black focus:outline-none">
+                    <HiOutlineMenuAlt2 size={24} />
+                </button>
+            </div>
+            <div className="text-black mr-auto md:text-xl text-sm font-medium flex ">
+                    <img src="https://www.urbanrise.in/wp-content/uploads/2024/10/new_logo" alt="logo"/>
+                    Whatsapp Bulk
+                </div>
             <div ref={dropdownRef} className="relative">
                 {/* Trigger */}
                 <div
@@ -66,7 +64,7 @@ const Header = () => {
                         <span className="text-black">👤</span>
                     </div>
                 </div>
-
+                
                 {/* Dropdown with animation */}
                 <div
                     className={`absolute top-14 right-0 w-44 bg-white shadow-lg rounded-md border border-gray-200 transform transition-all duration-200 origin-top-right ${open

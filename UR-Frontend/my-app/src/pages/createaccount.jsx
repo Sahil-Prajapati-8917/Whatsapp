@@ -1,6 +1,5 @@
-import React, { useState ,useEffect} from "react";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
+import { useState ,useEffect} from "react";
+import useSWR from "swr";
 import { FaUser, FaEye, FaEyeSlash } from "react-icons/fa";
 import { CiPhone, CiMail, CiLock } from "react-icons/ci";
 import { toast, Toaster } from "react-hot-toast";
@@ -8,32 +7,22 @@ import { toast, Toaster } from "react-hot-toast";
 const CreateAccount = () => {
     const [accountType, setAccountType] = useState("user");
     const [showPassword, setShowPassword] = useState(false);
+    
     const token = localStorage.getItem("token");
     if (!token) {
         window.location.href = "/";
     }
-    const [user, setUser] = useState(null); // State to store user data
-    
-        useEffect(() => {
-            const fetchProfile = async () => {
-                try {
-                    const token = localStorage.getItem("token");
-                    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/profile`, {
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                    });
-                    const data = await response.json();
-                    if (!response.ok) {
-                        throw new Error(data.error || "Failed to fetch profile");
-                    }
-                    setUser(data.user);
-                } catch (error) {
-                    toast.error(error.message);
-                }
-            };
-            fetchProfile();
-        }, []);
+
+    const { data: userData, error: userError, isLoading: userLoading } = useSWR(
+        token ? `${import.meta.env.VITE_API_URL}/api/auth/profile` : null
+    );
+
+    useEffect(() => {
+        if (userError) {
+            toast.error(userError.message);
+        }
+    }, [userError]);
+
     const [formData, setFormData] = useState({
         firstName: "",
         lastName: "",
@@ -131,10 +120,10 @@ const CreateAccount = () => {
     };
 
     return (
-        <div className="flex min-h-screen bg-gray-100">
-            <Sidebar />
+        <div className="flex min-h-screen  w-full bg-gray-100">
+            {/* <Sidebar /> */}
             <div className="flex-1 flex flex-col">
-                <Header title="Create Account" />
+                {/* <Header title="Create Account" /> */}
 
                 <div className="px-10 mt-6">
                     <h1 className="text-2xl font-bold text-gray-800 mb-6">

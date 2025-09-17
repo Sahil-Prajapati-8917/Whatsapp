@@ -1,19 +1,15 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
+import useSWR from "swr";
 import { CiDollar, CiSearch } from "react-icons/ci";
 import { IoTrashOutline, IoClose } from "react-icons/io5";
 import { toast } from "react-hot-toast";
+import fetcher from "../utils/fetcher";
 
 const ManageUser = () => {
     const navigate = useNavigate();
     const [searchTerm, setSearchTerm] = useState("");
-    const [users, setUsers] = useState([]);
     const [filteredUsers, setFilteredUsers] = useState([]);
-    const [currentUserRole, setCurrentUserRole] = useState(null);
-    const [currentUserCredits, setCurrentUserCredits] = useState(0); // New state for current user's own credits
-    const [resellerCreditSummary, setResellerCreditSummary] = useState(null);
 
     const [showPopup, setShowPopup] = useState(false);
     const [selectedUser, setSelectedUser] = useState(null);
@@ -24,66 +20,51 @@ const ManageUser = () => {
 
     const [showDeletePopup, setShowDeletePopup] = useState(false);
 
+    const token = localStorage.getItem("token");
+
+    const { data: profileData, error: profileError, isLoading: profileLoading, mutate: mutateProfile } = useSWR(
+        token ? `${import.meta.env.VITE_API_URL}/api/auth/profile` : null,
+        fetcher
+    );
+
+    const { data: resellerSummaryData, error: resellerSummaryError, isLoading: resellerSummaryLoading, mutate: mutateResellerSummary } = useSWR(
+        token && profileData?.user?.role === 'reseller' ? `${import.meta.env.VITE_API_URL}/api/auth/resellercreditsummary` : null,
+        fetcher
+    );
+
+    const { data: usersData, error: usersError, isLoading: usersLoading, mutate: mutateUsers } = useSWR(
+        token ? `${import.meta.env.VITE_API_URL}/api/auth/allusers` : null,
+        fetcher
+    );
+
+    const currentUserRole = profileData?.user?.role || null;
+    const currentUserCredits = profileData?.user?.credits || 0;
+    const resellerCreditSummary = resellerSummaryData || null;
+    const users = usersData?.users || [];
+
     useEffect(() => {
-        const fetchUserData = async () => {
-            try {
-                const token = localStorage.getItem("token");
-                if (!token) {
-                    toast.error("Authentication token missing.");
-                    return;
-                }
+        if (!token) {
+            toast.error("Authentication token missing.");
+        }
+    }, [token]);
 
-                // Fetch current user's profile to get their role
-                const profileResponse = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/profile`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-                const profileData = await profileResponse.json();
-                if (!profileResponse.ok) {
-                    throw new Error(profileData.error || "Failed to fetch user profile");
-                }
-                setCurrentUserRole(profileData.user.role);
-                setCurrentUserCredits(profileData.user.credits); // Set current user's own credits
-
-                // Fetch reseller credit summary if the user is a reseller
-                if (profileData.user.role === 'reseller') {
-                    const summaryResponse = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/resellercreditsummary`, {
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                    });
-                    const summaryData = await summaryResponse.json();
-                    if (!summaryResponse.ok) {
-                        throw new Error(summaryData.error || "Failed to fetch reseller credit summary");
-                    }
-                    setResellerCreditSummary(summaryData);
-                }
-
-                // Fetch users based on the logged-in user's role (backend handles filtering)
-                const usersResponse = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/allusers`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-                const usersData = await usersResponse.json();
-                if (!usersResponse.ok) {
-                    throw new Error(usersData.error || "Failed to fetch users");
-                }
-                setUsers(usersData.users);
-                setFilteredUsers(usersData.users);
-            } catch (error) {
-                toast.error(error.message);
-            }
-        };
-        fetchUserData();
-    }, []);
+    useEffect(() => {
+        if (profileError) {
+            toast.error(profileError.message || "Failed to fetch user profile");
+        }
+        if (resellerSummaryError) {
+            toast.error(resellerSummaryError.message || "Failed to fetch reseller credit summary");
+        }
+        if (usersError) {
+            toast.error(usersError.message || "Failed to fetch users");
+        }
+    }, [profileError, resellerSummaryError, usersError]);
 
     useEffect(() => {
         const term = searchTerm.toLowerCase();
         const filtered = users.filter((user) =>
             Object.values(user).some((value) =>
-                value.toString().toLowerCase().includes(term)
+                (value !== null && value !== undefined) ? value.toString().toLowerCase().includes(term) : false
             )
         );
         setFilteredUsers(filtered);
@@ -157,15 +138,12 @@ const ManageUser = () => {
                     throw new Error(data.error || "Failed to update credits");
                 }
 
-                // Update the target user's credits in the state
-                const updatedUsers = users.map((user) =>
-                    user._id === selectedUser._id ? { ...user, credits: data.newCredits } : user
-                );
-                setUsers(updatedUsers);
-                setFilteredUsers(updatedUsers);
-
-                // Update the reseller's own credits in the state
-                setCurrentUserCredits(data.resellerNewCredits);
+                // Revalidate SWR caches
+                mutateUsers();
+                mutateProfile();
+                if (currentUserRole === 'reseller') {
+                    mutateResellerSummary();
+                }
 
                 toast.success(`Credits updated for ${selectedUser.username}`);
                 handleClosePopup();
@@ -203,10 +181,8 @@ const ManageUser = () => {
                         throw new Error(data.error || "Failed to delete user");
                     }
 
-                    // Update the users list in the state
-                    const updatedUsers = users.filter((user) => user._id !== selectedUser._id);
-                    setUsers(updatedUsers);
-                    setFilteredUsers(updatedUsers);
+                    // Revalidate SWR cache for users
+                    mutateUsers();
 
                     resolve(`User "${selectedUser.username}" deleted successfully!`);
                 } catch (error) {
@@ -224,10 +200,10 @@ const ManageUser = () => {
     };
 
     return (
-        <div className="flex min-h-screen bg-gray-100">
-            <Sidebar />
+        <div className="flex min-h-screen w-full ">
+            {/* <Sidebar /> */}
             <div className="flex-1 flex flex-col">
-                <Header />
+                {/* <Header /> */}
                 <div className="p-6">
                     <h1 className="text-2xl font-bold mb-4 text-black">Manage User</h1>
                     {currentUserRole === 'reseller' && (
@@ -288,7 +264,13 @@ const ManageUser = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredUsers.length > 0 ? (
+                                {usersLoading || profileLoading || (currentUserRole === 'reseller' && resellerSummaryLoading) ? (
+                                    <tr>
+                                        <td colSpan="10" className="text-center py-4 text-gray-500">
+                                            Loading users...
+                                        </td>
+                                    </tr>
+                                ) : filteredUsers.length > 0 ? (
                                     filteredUsers.map((user, idx) => (
                                         <tr key={user._id} className="hover:bg-gray-100 transition-colors text-black">
                                             <td className="px-2 py-1 border border-gray-300">{String(idx + 1).padStart(2, "0")}</td>

@@ -11,7 +11,7 @@ const Sidebar = () => {
     const inactiveClasses = "text-black hover:bg-gray-200";
 
     return (
-        <aside className="w-64 bg-white border-r border-gray-300 flex flex-col h-screen">
+        <aside className="w-64 bg-white border-r border-gray-300 flex flex-col h-screen fixed top-0 left-0 z-40">
             {/* Logo */}
             <div className="flex items-center gap-3 p-6 border-b border-gray-300">
                 <img className="w-10 h-10" alt="logo" />

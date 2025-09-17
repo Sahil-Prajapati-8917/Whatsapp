@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { IoIosArrowForward } from "react-icons/io";
 import { RiArrowDropRightLine } from "react-icons/ri";
 import { toast } from "react-hot-toast";
 
-const Sidebar = () => {
+const Sidebar = ({ isOpen, onClose }) => {
     const navigate = useNavigate();
     const location = useLocation();
     const [menuOpen, setMenuOpen] = useState(false);
@@ -49,12 +49,23 @@ const Sidebar = () => {
     const inactiveClasses = "text-black hover:bg-gray-200";
 
     return (
-        <aside className="w-64 bg-white border-r border-gray-300 flex flex-col h-screen">
-            {/* Logo */}
-            <div className="flex items-center gap-3 p-6 border-b border-gray-300">
-                <img className="w-10 h-10" alt="logo" />
-                <h1 className="text-xl font-bold text-black">Send Message</h1>
-            </div>
+        <>
+            {/* Overlay for mobile */}
+            {isOpen && (
+                <div
+                    className="fixed inset-0 bg-opacity-50 z-30 lg:hidden"
+                    onClick={onClose}
+                ></div>
+            )}
+            <aside
+                className={`w-64 bg-white border-r border-gray-300 flex flex-col h-screen fixed top-0 left-0 z-40 transform ${isOpen ? "translate-x-0" : "-translate-x-full"
+                    } lg:translate-x-0 transition-transform duration-300 ease-in-out`}
+            >
+                {/* Logo */}
+                <div className="flex items-center gap-3 p-6 border-b border-gray-300">
+                    {/* <img className="w-10 h-10" alt="logo" />
+                    <h1 className="text-xl font-bold text-black">Send Message</h1> */}
+                </div>
 
             {/* Navigation */}
             <nav className="flex-1 mt-6 overflow-y-auto">
@@ -178,6 +189,7 @@ const Sidebar = () => {
                 </ul>
             </nav>
         </aside>
+        </>
     );
 };
 

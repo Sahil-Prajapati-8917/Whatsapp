@@ -1,11 +1,10 @@
 // File: src/pages/campaign.jsx
-import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
+import { useState, useEffect, useRef, useMemo } from "react";
+import useSWR from "swr";
 import { CiSearch } from "react-icons/ci";
 import { IoTrashOutline, IoClose } from "react-icons/io5";
 import { toast } from "react-hot-toast";
+import fetcher from "../utils/fetcher";
 
 // Utility function to strip HTML tags
 const stripHtmlTags = (html) => {
@@ -23,11 +22,26 @@ const statusOptions = {
 };
 
 const Campaign = () => {
-    const [campaigns, setCampaigns] = useState([]);
     const [searchTerm, setSearchTerm] = useState("");
     const [filteredCampaigns, setFilteredCampaigns] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+
+    const {
+        data: rawData,
+        error,
+        isLoading,
+        mutate,
+    } = useSWR(`${import.meta.env.VITE_API_URL}/api/auth/campaigns`, fetcher);
+
+    const campaigns = useMemo(() => {
+        if (!rawData || !Array.isArray(rawData.campaigns)) return [];
+        return rawData.campaigns.map((campaign) => ({
+            id: campaign._id,
+            name: campaign.campaignname,
+            message: campaign.message,
+            date: new Date(campaign.startdate).toLocaleDateString(),
+            status: campaign.status,
+        }));
+    }, [rawData]);
 
     const [selectedCampaign, setSelectedCampaign] = useState(null);
     const popupRef = useRef(null);
@@ -39,42 +53,10 @@ const Campaign = () => {
     const [selectedMessage, setSelectedMessage] = useState(null);
 
     useEffect(() => {
-        const fetchCampaigns = async () => {
-            try {
-                const token = localStorage.getItem('token');
-                const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/campaigns`, {
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                    },
-                });
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-                const rawData = await response.json();
-                const campaignsArray = rawData.campaigns; // Access the 'campaigns' property
-                if (Array.isArray(campaignsArray)) {
-                    const transformedData = campaignsArray.map(campaign => ({
-                        id: campaign._id,
-                        name: campaign.campaignname,
-                        message: campaign.message,
-                        date: new Date(campaign.startdate).toLocaleDateString(), // Format date
-                        status: campaign.status, // Use status from API response
-                    }));
-                    setCampaigns(transformedData);
-                    setFilteredCampaigns(transformedData);
-                } else {
-                    throw new Error("API did not return an array of campaigns.");
-                }
-            } catch (error) {
-                setError(error);
-                toast.error("Failed to fetch campaigns.");
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchCampaigns();
-    }, []);
+        if (campaigns) {
+            setFilteredCampaigns(campaigns);
+        }
+    }, [campaigns]);
 
     useEffect(() => {
         const term = searchTerm.toLowerCase();
@@ -138,17 +120,8 @@ const Campaign = () => {
                         throw new Error(data.error || `HTTP error! status: ${response.status}`);
                     }
 
-                    // Update the campaigns list in the state
-                    setCampaigns((prevCampaigns) =>
-                        prevCampaigns.map((c) =>
-                            c.id === selectedCampaign.id ? { ...c, status: "Cancelled" } : c
-                        )
-                    );
-                    setFilteredCampaigns((prevFilteredCampaigns) =>
-                        prevFilteredCampaigns.map((c) =>
-                            c.id === selectedCampaign.id ? { ...c, status: "Cancelled" } : c
-                        )
-                    );
+                    // Revalidate the SWR cache
+                    mutate();
 
                     resolve(`Campaign "${selectedCampaign.name}" marked as Cancelled successfully!`);
                 } catch (error) {
@@ -172,10 +145,10 @@ const Campaign = () => {
     };
 
     return (
-        <div className="flex min-h-screen bg-gray-100">
-            <Sidebar />
+        <div className="flex min-h-screen w-full bg-gray-100">
+            {/* <Sidebar /> */}
             <div className="flex-1 flex flex-col">
-                <Header />
+                {/* <Header /> */}
                 <div className="p-6">
                     <h1 className="text-2xl font-bold mb-4 text-black">Campaigns</h1>
                     <div className="flex items-center justify-between mb-4">
@@ -214,7 +187,7 @@ const Campaign = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {loading ? (
+                                {isLoading ? (
                                     <tr>
                                         <td colSpan="6" className="text-center py-4 text-gray-500">
                                             Loading campaigns...

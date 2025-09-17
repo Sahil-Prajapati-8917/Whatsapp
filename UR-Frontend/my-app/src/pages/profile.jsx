@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from "react";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
+import { useState, useEffect } from "react";
+import useSWR from "swr";
 import { FiEdit } from "react-icons/fi";
 import { toast } from "react-hot-toast";
+import fetcher from "../utils/fetcher";
 
 const UserProfile = () => {
-    const [user, setUser] = useState(null);
     const [editPassword, setEditPassword] = useState(false);
     const [passwordForm, setPasswordForm] = useState({
         currentPassword: "",
@@ -13,26 +12,19 @@ const UserProfile = () => {
         confirmPassword: "",
     });
 
+    const token = localStorage.getItem("token");
+    const { data: userData, error, isLoading, mutate } = useSWR(
+        token ? `${import.meta.env.VITE_API_URL}/api/auth/profile` : null,
+        fetcher
+    );
+
     useEffect(() => {
-        const fetchProfile = async () => {
-            try {
-                const token = localStorage.getItem("token");
-                const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/profile`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-                const data = await response.json();
-                if (!response.ok) {
-                    throw new Error(data.error || "Failed to fetch profile");
-                }
-                setUser(data.user);
-            } catch (error) {
-                toast.error(error.message);
-            }
-        };
-        fetchProfile();
-    }, []);
+        if (error) {
+            toast.error(error.message || "Failed to fetch profile");
+        }
+    }, [error]);
+
+    const user = userData?.user;
 
     const handlePasswordChange = (e) => {
         const { name, value } = e.target;
@@ -80,16 +72,25 @@ const UserProfile = () => {
                 newPassword: "",
                 confirmPassword: "",
             });
+            mutate(); // Revalidate profile data after password update
         } catch (error) {
             toast.error(error.message);
         }
     };
 
+    if (isLoading) {
+        return (
+            <div className="flex h-screen w-full items-center justify-center bg-gray-100">
+                <p className="text-xl text-gray-700">Loading profile...</p>
+            </div>
+        );
+    }
+
     return (
-        <div className="flex min-h-screen bg-gray-100">
-            <Sidebar />
+        <div className="flex min-h-screen w-full bg-gray-100">
+            {/* <Sidebar /> */}
             <div className="flex-1 flex flex-col">
-                <Header />
+                {/* <Header /> */}
 
                 <div className="flex-1 flex flex-col items-center p-9">
                     {/* Profile Section */}
@@ -100,12 +101,12 @@ const UserProfile = () => {
                         {user ? (
                             <>
                                 <div className="flex justify-between items-center mb-6">
-                                    <h1 className="text-2xl font-semibold">User Profile</h1>
+                                    <h1 className="md:text-2xl text-xl font-semibold">User Profile</h1>
                                     <div className="flex space-x-3">
-                                        <span className="bg-yellow-400 text-black px-3 py-1 rounded-full font-semibold">
+                                        <span className="bg-yellow-400 text-nowrap text-black px-3 py-1 rounded-full font-semibold">
                                             {user.role}
                                         </span>
-                                        <span className="bg-green-400 text-black px-3 py-1 rounded-full font-semibold">
+                                        <span className="bg-green-400 text-nowrap text-black px-3 py-1 rounded-full font-semibold">
                                             Credits: {user.credits}
                                         </span>
                                     </div>
@@ -183,7 +184,7 @@ const UserProfile = () => {
                                 </div>
                             </>
                         ) : (
-                            <p>Loading...</p>
+                            <p>No user data available.</p>
                         )}
                     </div>
                 </div>

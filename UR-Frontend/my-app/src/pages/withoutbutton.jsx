@@ -1,14 +1,13 @@
 // src/components/WithoutButton.js
 import { useState,useEffect } from "react";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
 import RichTextEditorComponent from "../components/RichTextEditor";
 import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
+import useSWR from "swr";
+import fetcher from "../utils/fetcher";
 
 const WithoutButton = () => {
     const navigate = useNavigate();
-    const [menuOpen, setMenuOpen] = useState(true);
     const [campname, setCampname] = useState('');
     const [mobileNumbers, setMobileNumbers] = useState('');
     const [csvFile, setCsvFile] = useState(null);
@@ -21,28 +20,29 @@ const WithoutButton = () => {
     const [openUploadGuidelines, setOpenUploadGuidelines] = useState(false);
     const [typedNumbers, setTypedNumbers] = useState('');
     const [pastedNumbers, setPastedNumbers] = useState('');
-    const [user, setUser] = useState(null); // State to store user data
-    
-        useEffect(() => {
-            const fetchCredits = async () => {
-                try {
-                    const token = localStorage.getItem("token");
-                    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/credits`, {
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                    });
-                    const data = await response.json();
-                    if (!response.ok) {
-                        throw new Error(data.error || "Failed to fetch credits");
-                    }
-                    setUser({ credit: data.credits }); // Only store credits
-                } catch (error) {
-                    toast.error(error.message);
-                }
-            };
-            fetchCredits();
-        }, []);
+
+    const token = localStorage.getItem("token");
+    const { data: creditsData, error: creditsError, isLoading: creditsLoading } = useSWR(
+        token ? `${import.meta.env.VITE_API_URL}/api/auth/credits` : null,
+        fetcher
+    );
+
+    const { data: profileData, error: profileError, isLoading: profileLoading } = useSWR(
+        token ? `${import.meta.env.VITE_API_URL}/api/auth/profile` : null,
+        fetcher
+    );
+
+    useEffect(() => {
+        if (creditsError) {
+            toast.error(creditsError.message || "Failed to fetch credits");
+        }
+        if (profileError) {
+            toast.error(profileError.message || "Failed to fetch user profile");
+        }
+    }, [creditsError, profileError]);
+
+    const userCredits = creditsData?.credits || 0;
+    const userMobileNumber = profileData?.user?.mobile_number || '';
 
     const handleDragOver = (e) => {
         e.preventDefault();
@@ -162,7 +162,7 @@ const WithoutButton = () => {
                         },
                         body: JSON.stringify({
                             campaignname: campname,
-                            mobile_number: user ? user.mobile_number : '',
+                            mobile_number: userMobileNumber,
                             typed_numbers: typedNumbers,
                             pasted_numbers: pastedNumbers,
                         }),
@@ -182,17 +182,21 @@ const WithoutButton = () => {
     };
 
     return (
-        <div className="flex w-screen h-screen font-sans bg-gray-100">
-            <Sidebar />
+        <div className="flex  font-sans ">
+            {/* <Sidebar /> */}
             <div className="flex-1 flex flex-col">
-                <Header />
+                {/* <Header /> */}
                 <div className="flex justify-between items-center py-8 px-8">
-                    <h2 className="text-2xl font-bold text-gray-800">
+                    <h2 className="md:text-2xl text-md  font-bold text-gray-800">
                         Send Without Button WhatsApp Message
                     </h2>
-                    {user && (
-                        <div className="text-lg font-semibold text-gray-800 bg-amber-200 px-4 py-2 rounded-full">
-                            Credits: {user.credit}
+                    {creditsLoading || profileLoading ? (
+                        <div className="text-lg text-nowrap font-semibold text-gray-800 bg-amber-200 px-4 py-2 rounded-full">
+                            Credits: Loading...
+                        </div>
+                    ) : (
+                        <div className="text-lg text-nowrap font-semibold text-gray-800 bg-amber-200 px-4 py-2 rounded-full">
+                            Credits: {userCredits}
                         </div>
                     )}
                 </div>
