@@ -200,7 +200,7 @@ const ManageUser = () => {
     };
 
     return (
-        <div className="flex min-h-screen w-full ">
+        <div className="flex  min-h-screen w-full ">
             {/* <Sidebar /> */}
             <div className="flex-1 flex flex-col">
                 {/* <Header /> */}

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react"; // Removed React as it's not directly used
 import { useNavigate } from "react-router-dom";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import toast from "react-hot-toast";
@@ -15,19 +15,24 @@ const AdminLogin = () => {
         e.preventDefault();
         setError("");
 
-        try {
-            const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/auth/admin-login`, {
-                mobile_number,
-                password,
-            });
-            localStorage.setItem('token', response.data.token);
-            toast.success("Admin Login successful!");
-            navigate("/dashboard"); // go to dashboard
-        } catch (err) {
-            const errorMessage = err.response?.data?.error || "Admin login failed. Please check your credentials and ensure you have admin privileges.";
-            setError(errorMessage);
-            toast.error(errorMessage);
-        }
+        const loginPromise = axios.post(`${import.meta.env.VITE_API_URL}/api/auth/admin-login`, {
+            mobile_number,
+            password,
+        });
+
+        toast.promise(loginPromise, {
+            loading: 'Logging in...',
+            success: (response) => {
+                localStorage.setItem('token', response.data.token);
+                navigate("/dashboard");
+                return "Admin Login successful!";
+            },
+            error: (err) => {
+                const errorMessage = err.response?.data?.error || "Admin login failed. Please check your credentials and ensure you have admin privileges.";
+                setError(errorMessage);
+                return errorMessage;
+            },
+        });
     };
 
     return (

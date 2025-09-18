@@ -182,7 +182,7 @@ const WithoutButton = () => {
     };
 
     return (
-        <div className="flex  font-sans ">
+        <div className="flex   font-sans ">
             {/* <Sidebar /> */}
             <div className="flex-1 flex flex-col">
                 {/* <Header /> */}

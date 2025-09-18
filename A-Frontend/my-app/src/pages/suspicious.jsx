@@ -59,12 +59,9 @@ const Suspicious = () => {
     });
 
     return (
-        <div className="flex w-screen h-screen">
-            <Toaster />
-            <Sidebar />
+        <div className="flex  h-screen">
 
             <div className="flex-1 flex flex-col">
-                <Header />
 
                 <div className="flex-1 flex flex-col p-4 overflow-hidden">
                     <div className="flex items-center justify-between mb-3">

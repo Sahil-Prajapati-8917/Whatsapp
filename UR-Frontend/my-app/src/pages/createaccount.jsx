@@ -120,26 +120,26 @@ const CreateAccount = () => {
     };
 
     return (
-        <div className="flex min-h-screen  w-full bg-gray-100">
+        <div className="flex flex-col md:flex-row min-h-screen w-full">
             {/* <Sidebar /> */}
             <div className="flex-1 flex flex-col">
                 {/* <Header title="Create Account" /> */}
 
-                <div className="px-10 mt-6">
-                    <h1 className="text-2xl font-bold text-gray-800 mb-6">
+                <div className="px-4 md:px-10 mt-6">
+                    <h1 className="text-2xl font-bold text-gray-800 mb-6 text-center md:text-left">
                         Create Account
                     </h1>
                 </div>
 
-                <div className="flex-1 p-10">
-                    <div className="bg-white rounded-2xl shadow-2xl shadow-blue-300 p-8 max-w-md mx-auto">
+                <div className="flex-1 p-4 md:p-10">
+                    <div className="bg-white rounded-2xl shadow-2xl shadow-blue-300 p-6 md:p-8 max-w-full md:max-w-md mx-auto">
                         
 
-                        <div className="flex justify-center mb-6 space-x-4">
+                        <div className="flex flex-col sm:flex-row justify-center mb-6 space-y-2 sm:space-y-0 sm:space-x-4">
                             <button
                                 onClick={() => setAccountType("user")}
                                 type="button"
-                                className={`px-5 py-2 rounded-full border ${accountType === "user"
+                                className={`w-full sm:w-auto px-5 py-2 rounded-full border ${accountType === "user"
                                     ? "bg-blue-500 text-white"
                                     : "bg-white text-gray-700 border-gray-300"
                                     } transition`}
@@ -149,7 +149,7 @@ const CreateAccount = () => {
                             <button
                                 onClick={() => setAccountType("reseller")}
                                 type="button"
-                                className={`px-5 py-2 rounded-full border ${accountType === "reseller"
+                                className={`w-full sm:w-auto px-5 py-2 rounded-full border ${accountType === "reseller"
                                     ? "bg-blue-500 text-white"
                                     : "bg-white text-gray-700 border-gray-300"
                                     } transition`}
@@ -160,7 +160,7 @@ const CreateAccount = () => {
 
                         <form onSubmit={handleSubmit} className="space-y-4">
                             {/* Name Fields */}
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="flex items-center border border-gray-300 rounded-full px-3 py-2 focus-within:ring-1 focus-within:ring-blue-500 focus-within:border-blue-500 transition text-gray-700">
                                     <FaUser className="text-gray-500 mr-2" />
                                     <input

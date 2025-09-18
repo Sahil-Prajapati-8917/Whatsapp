@@ -273,11 +273,10 @@ const ManageUser = () => {
     };
 
     return (
-        <div className="flex h-screen bg-gray-100">
-            <Toaster />
-            <Sidebar />
+        <div className="flex h-screen ">
+   
             <div className="flex-1 flex flex-col overflow-y-auto">
-                <Header />
+
                 <div className="p-6 flex-1 flex flex-col">
                     <h1 className="text-2xl font-bold mb-4 text-black">Manage User</h1>
                     <div className="flex items-center justify-between mb-4">
@@ -309,7 +308,7 @@ const ManageUser = () => {
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto rounded-lg shadow-md">
+                    <div className="flex-1 overflow-y-auto pb-15 rounded-lg shadow-md">
                         <table className="w-full border-collapse bg-white text-sm rounded-lg overflow-hidden">
                             <thead>
                                 <tr className="bg-blue-500 text-white text-left sticky top-0">

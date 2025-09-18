@@ -92,7 +92,7 @@ const Dashboard = () => {
     }
 
     return (
-        <div className="flex mt-5 h-screen overflow-hidden">
+        <div className="flex  h-screen overflow-hidden">
             {/* Sidebar */}
             {/* <Sidebar /> */}
 

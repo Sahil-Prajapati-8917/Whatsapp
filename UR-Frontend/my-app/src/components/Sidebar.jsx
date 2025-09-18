@@ -58,7 +58,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                 ></div>
             )}
             <aside
-                className={`w-64 bg-white border-r border-gray-300 flex flex-col h-screen fixed top-0 left-0 z-40 transform ${isOpen ? "translate-x-0" : "-translate-x-full"
+                className={`w-64 mt-[1%] bg-white border-r border-gray-300 flex flex-col h-screen fixed top-0 left-0 z-40 transform ${isOpen ? "translate-x-0" : "-translate-x-full"
                     } lg:translate-x-0 transition-transform duration-300 ease-in-out`}
             >
                 {/* Logo */}

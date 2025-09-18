@@ -66,13 +66,11 @@ const Dashboard = () => {
     );
 
     return (
-        <div className="flex w-screen h-screen overflow-hidden">
+        <div className="flex  h-screen ">
             {/* Sidebar */}
-            <Sidebar />
             {/* Main Content */}
             <div className="flex-1 flex flex-col bg-gray-100">
                 {/* Header */}
-                <Header />
 
                 {/* Dashboard Title */}
                 <div>
