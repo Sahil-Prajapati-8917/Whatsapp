@@ -85,7 +85,8 @@ const AllCampaign = () => {
                         buttonTitle: campaign.buttonTitle || "N/A",
                         buttonUrl: campaign.buttonUrl || "N/A",
                         buttonNumber: campaign.buttonNumber || "N/A",
-                    })
+                    }),
+                    fileUrls: campaign.fileUrls ? campaign.fileUrls.map(url => `${import.meta.env.VITE_API_URL}${url.startsWith('/') ? url : '/' + url}`) : []
                 };
             });
             setCampaigns(campaignsWithButtonInfo);
@@ -318,14 +319,34 @@ const AllCampaign = () => {
         setSelectedDownloadCampaign(null);
     };
 
-    const handleDownloadFile = (url, filename) => {
-        const link = document.createElement('a');
-        link.href = url;
-        link.setAttribute('download', filename);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        toast.success(`Downloading ${filename}...`);
+    const handleDownloadFile = async (url, filename) => {
+        try {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                throw new Error('No authentication token found.');
+            }
+
+            const response = await axios.get(url, {
+                responseType: 'blob', // Important: responseType must be 'blob' for file downloads
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+
+            const blob = new Blob([response.data]);
+            const link = document.createElement('a');
+            link.href = window.URL.createObjectURL(blob);
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(link.href); // Clean up the URL object
+
+            toast.success(`Downloading ${filename}...`);
+        } catch (error) {
+            console.error("Download failed:", error);
+            toast.error(`Failed to download ${filename}.`);
+        }
     };
 
     const handleDownloadImage = () => {
