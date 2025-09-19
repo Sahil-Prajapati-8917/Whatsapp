@@ -81,7 +81,7 @@ router.post('/:api', async (req, res) => {
 
         try {
             const { username, email, mobile_number , role, password } = req.body; // Add confirmPassword to destructuring
-            const hashpassword = await bcrypt.hash(password, 15);
+            const hashpassword = await bcrypt.hash(password, 10);
 
             let referanceid = null;
             const authHeader = req.headers.authorization;
@@ -753,7 +753,7 @@ router.put('/:api', async (req, res) => {
           return res.status(401).json({ error: 'Invalid old password' });
         }
 
-        const hashedNewPassword = await bcrypt.hash(newPassword, 15);
+        const hashedNewPassword = await bcrypt.hash(newPassword, 10);
         await userCredentialsCollection.updateOne(
           { mobile_number },
           { $set: { password: hashedNewPassword, lastchangedate: new Date() } }

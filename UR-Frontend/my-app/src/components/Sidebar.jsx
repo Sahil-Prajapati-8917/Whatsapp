@@ -76,7 +76,10 @@ const Sidebar = ({ isOpen, onClose }) => {
                             ? activeClasses
                             : inactiveClasses
                             }`}
-                        onClick={() => navigate("/dashboard")}
+                        onClick={() => {
+                            navigate("/dashboard");
+                            onClose();
+                        }}
                     >
                         Dashboard
                     </li>
@@ -110,7 +113,10 @@ const Sidebar = ({ isOpen, onClose }) => {
                                     ? "bg-blue-100 text-black"
                                     : "text-black hover:bg-gray-200"
                                     }`}
-                                onClick={() => navigate("/withoutbutton")}
+                                onClick={() => {
+                                    navigate("/withoutbutton");
+                                    onClose();
+                                }}
                             >
                                 <RiArrowDropRightLine size={20} /> Without Button
                             </span>
@@ -119,7 +125,10 @@ const Sidebar = ({ isOpen, onClose }) => {
                                     ? "bg-blue-100 text-black"
                                     : "text-black hover:bg-gray-200"
                                     }`}
-                                onClick={() => navigate("/withbutton")}
+                                onClick={() => {
+                                    navigate("/withbutton");
+                                    onClose();
+                                }}
                             >
                                 <RiArrowDropRightLine size={20} /> With Button
                             </span>
@@ -132,7 +141,10 @@ const Sidebar = ({ isOpen, onClose }) => {
                             ? activeClasses
                             : inactiveClasses
                             }`}
-                        onClick={() => navigate("/campaign")}
+                        onClick={() => {
+                            navigate("/campaign");
+                            onClose();
+                        }}
                     >
                         Campaign
                     </li>
@@ -144,7 +156,10 @@ const Sidebar = ({ isOpen, onClose }) => {
                                 ? activeClasses
                                 : inactiveClasses
                                 }`}
-                            onClick={() => navigate("/createaccount")}
+                            onClick={() => {
+                                navigate("/createaccount");
+                                onClose();
+                            }}
                         >
                             Create Account
                         </li>
@@ -157,7 +172,10 @@ const Sidebar = ({ isOpen, onClose }) => {
                                 ? activeClasses
                                 : inactiveClasses
                                 }`}
-                            onClick={() => navigate("/manageuser")}
+                            onClick={() => {
+                                navigate("/manageuser");
+                                onClose();
+                            }}
                         >
                             Manage User
                         </li>
@@ -170,7 +188,10 @@ const Sidebar = ({ isOpen, onClose }) => {
                                 ? activeClasses
                                 : inactiveClasses
                                 }`}
-                            onClick={() => navigate("/suspiciousactivity")}
+                            onClick={() => {
+                                navigate("/suspiciousactivity");
+                                onClose();
+                            }}
                         >
                             Suspicious Activities
                         </li>
@@ -182,7 +203,10 @@ const Sidebar = ({ isOpen, onClose }) => {
                             ? activeClasses
                             : inactiveClasses
                             }`}
-                        onClick={() => navigate("/profile")}
+                        onClick={() => {
+                            navigate("/profile");
+                            onClose();
+                        }}
                     >
                         Profile
                     </li>

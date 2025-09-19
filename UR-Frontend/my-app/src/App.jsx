@@ -46,7 +46,7 @@ function App() {
       <BrowserRouter>
         <div className="flex  ">
           {/* Sidebar */}
-          <Sidebar isOpen={isSidebarOpen} toggleSidebar={toggleSidebar} />
+          <Sidebar isOpen={isSidebarOpen} onClose={toggleSidebar} />
 
           {/* Main content area */}
           <div className={`flex flex-col flex-1 transition-all duration-300 ${isSidebarOpen ? 'ml-64 md:ml-0' : 'ml-0'}`}>
@@ -54,7 +54,7 @@ function App() {
             <Header toggleSidebar={toggleSidebar} />
 
             {/* Page content */}
-            <main className="  p-4   md:pl-64 md:mt-[4%] mt-[10%]"> 
+            <main className="  p-4 w-screen  md:pl-64 md:mt-[4%] mt-[10%]"> 
               <Routes>
                 <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
                 <Route path="/withoutbutton" element={<PrivateRoute><Withoutbutton /></PrivateRoute>} />
