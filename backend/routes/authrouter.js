@@ -277,7 +277,7 @@ router.post('/:api', async (req, res) => {
         const fileUrls = req.files ? req.files.map(file => {
           const userId = req.userId; // userId is attached to req in multer destination
           const fileName = path.basename(file.path);
-          return `${process.env.VITE_API_URL}/public/${userId}/${fileName}`;
+          return `/public/${userId}/${fileName}`;
         }) : [];
         const fileNames = req.files ? req.files.map(file => file.originalname) : [];
 
@@ -324,7 +324,7 @@ router.post('/:api', async (req, res) => {
         const fileUrls = req.files ? req.files.map(file => {
           const userId = req.userId; // userId is attached to req in multer destination
           const fileName = path.basename(file.path);
-          return `${process.env.VITE_API_URL}/public/${userId}/${fileName}`;
+          return `/public/${userId}/${fileName}`;
         }) : [];
         const fileNames = req.files ? req.files.map(file => file.originalname) : [];
 
