@@ -13,7 +13,7 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 function App() {
   return (
     <BrowserRouter>
-      <Toaster /> {/* Render Toaster once at the top level */}
+      <Toaster /> 
       <AppContent />
     </BrowserRouter>
   );

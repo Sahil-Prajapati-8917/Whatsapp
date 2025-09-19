@@ -10,6 +10,7 @@ import { CiBadgeDollar } from "react-icons/ci";
 const statusOptions = [
     { name: "Compeleted", color: "bg-green-100 text-green-700" },
     { name: "Pending", color: "bg-orange-100 text-orange-700" },
+    { name: "pending", color: "bg-orange-100 text-orange-700" },
     { name: "Cancelled", color: "bg-red-300 text-red-900" },
     { name: "Running", color: "bg-gray-400 text-white" },
 ];
@@ -25,7 +26,7 @@ const AllCampaign = () => {
     const [deductAmount, setDeductAmount] = useState(""); // State for deduction amount input
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [activeCategory, setActiveCategory] = useState("all"); // "all", "with_button", "without_button"
+    const [activecampaign_type, setActivecampaign_type] = useState("all"); // "all", "with_button", "without_button"
 
     // new state for message popup
     const [showMessagePopup, setShowMessagePopup] = useState(false);
@@ -77,14 +78,18 @@ const AllCampaign = () => {
 
             const response = await promise;
             const campaignsWithButtonInfo = response.data.campaigns.map(campaign => {
-                const isWithButton = campaign.deductedCredits > 0; // Determine if it's a "with button" campaign
+                // Use campaign.campaign_type directly if available, otherwise derive it
+                const determinedCampaignType = campaign.campaign_type 
+                    ? campaign.campaign_type 
+                    : (campaign.deductedCredits > 0 ? "with_button" : "without_button");
+
                 return {
                     ...campaign,
-                    campaignCategory: isWithButton ? "with_button" : "without_button",
-                    ...(isWithButton && {
-                        buttonTitle: campaign.buttonTitle || "N/A",
-                        buttonUrl: campaign.buttonUrl || "N/A",
-                        buttonNumber: campaign.buttonNumber || "N/A",
+                    campaign_type: determinedCampaignType,
+                    ...(determinedCampaignType === "with_button" && {
+                        buttonTitle: campaign.button_title || "N/A", // Use button_title from provided data
+                        buttonUrl: campaign.button_url || "N/A",     // Use button_url from provided data
+                        buttonNumber: campaign.button_number || "N/A", // Use button_number from provided data
                     }),
                     fileUrls: campaign.fileUrls ? campaign.fileUrls.map(url => `${import.meta.env.VITE_API_URL}${url.startsWith('/') ? url : '/' + url}`) : []
                 };
@@ -102,7 +107,7 @@ const AllCampaign = () => {
         fetchCampaigns();
     }, [fetchCampaigns]); // Depend on fetchCampaigns
 
-    // Filter campaigns by search and category
+    // Filter campaigns by search and campaign_type
     useEffect(() => {
         let tempFiltered = campaigns.filter((c) =>
             Object.values(c).some((val) =>
@@ -110,13 +115,13 @@ const AllCampaign = () => {
             )
         );
 
-        if (activeCategory === "with_button") {
-            tempFiltered = tempFiltered.filter(c => c.campaignCategory === "with_button");
-        } else if (activeCategory === "without_button") {
-            tempFiltered = tempFiltered.filter(c => c.campaignCategory === "without_button");
+        if (activecampaign_type === "with_button") {
+            tempFiltered = tempFiltered.filter(c => c.campaign_type === "with_button");
+        } else if (activecampaign_type === "without_button") {
+            tempFiltered = tempFiltered.filter(c => c.campaign_type === "without_button");
         }
         setFilteredCampaigns(tempFiltered);
-    }, [searchTerm, campaigns, activeCategory]);
+    }, [searchTerm, campaigns, activecampaign_type]);
 
     const clearSearch = () => setSearchTerm("");
 
@@ -273,7 +278,7 @@ const AllCampaign = () => {
 
                 toast.success(response.data.message);
                 handleCloseDeductCreditPopup();
-                fetchCampaigns(); // Re-fetch campaigns to update the credits displayed in the table
+                fetchCampaigns(); 
             } catch (err) {
                 toast.error(err.response?.data?.error || 'Failed to deduct credits.');
             }
@@ -327,7 +332,7 @@ const AllCampaign = () => {
             }
 
             const response = await axios.get(url, {
-                responseType: 'blob', // Important: responseType must be 'blob' for file downloads
+                responseType: 'blob', 
                 headers: {
                     Authorization: `Bearer ${token}`
                 }
@@ -340,8 +345,7 @@ const AllCampaign = () => {
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
-            window.URL.revokeObjectURL(link.href); // Clean up the URL object
-
+            window.URL.revokeObjectURL(link.href); 
             toast.success(`Downloading ${filename}...`);
         } catch (error) {
             console.error("Download failed:", error);
@@ -351,13 +355,13 @@ const AllCampaign = () => {
 
     const handleDownloadImage = () => {
         if (selectedDownloadCampaign?.fileUrls && selectedDownloadCampaign?.fileNames) {
-            const imageFiles = selectedDownloadCampaign.fileUrls.filter((url, index) => {
+            const imageFiles = selectedDownloadCampaign.fileUrls.filter((_, index) => {
                 const fileName = selectedDownloadCampaign.fileNames[index];
                 return /\.(jpg|jpeg|png|gif)$/i.test(fileName);
             });
 
             if (imageFiles.length > 0) {
-                imageFiles.forEach((url, index) => {
+                imageFiles.forEach((url, _) => { // Use url, but ignore index
                     const fileName = selectedDownloadCampaign.fileNames[selectedDownloadCampaign.fileUrls.indexOf(url)];
                     handleDownloadFile(url, fileName);
                 });
@@ -372,13 +376,13 @@ const AllCampaign = () => {
 
     const handleDownloadCSV = () => {
         if (selectedDownloadCampaign?.fileUrls && selectedDownloadCampaign?.fileNames) {
-            const csvFiles = selectedDownloadCampaign.fileUrls.filter((url, index) => {
+            const csvFiles = selectedDownloadCampaign.fileUrls.filter((_, index) => {
                 const fileName = selectedDownloadCampaign.fileNames[index];
                 return /\.csv$/i.test(fileName);
             });
 
             if (csvFiles.length > 0) {
-                csvFiles.forEach((url, index) => {
+                csvFiles.forEach((url, _) => { // Use url, but ignore index
                     const fileName = selectedDownloadCampaign.fileNames[selectedDownloadCampaign.fileUrls.indexOf(url)];
                     handleDownloadFile(url, fileName);
                 });
@@ -400,20 +404,20 @@ const AllCampaign = () => {
                         <h1 className="text-xl font-bold text-black">All Campaigns</h1>
                         <div className="flex space-x-2 p-1 bg-gray-200 rounded-full">
                             <button
-                                onClick={() => setActiveCategory("all")}
-                                className={`px-4 py-2 rounded-full text-sm font-medium ${activeCategory === "all" ? "bg-blue-500 text-white" : "text-gray-700 hover:bg-gray-300"}`}
+                                onClick={() => setActivecampaign_type("all")}
+                                className={`px-4 py-2 rounded-full text-sm font-medium ${activecampaign_type === "all" ? "bg-blue-500 text-white" : "text-gray-700 hover:bg-gray-300"}`}
                             >
                                 All Campaigns
                             </button>
                             <button
-                                onClick={() => setActiveCategory("with_button")}
-                                className={`px-4 py-2 rounded-full text-sm font-medium ${activeCategory === "with_button" ? "bg-blue-500 text-white" : "text-gray-700 hover:bg-gray-300"}`}
+                                onClick={() => setActivecampaign_type("with_button")}
+                                className={`px-4 py-2 rounded-full text-sm font-medium ${activecampaign_type === "with_button" ? "bg-blue-500 text-white" : "text-gray-700 hover:bg-gray-300"}`}
                             >
                                 With Button
                             </button>
                             <button
-                                onClick={() => setActiveCategory("without_button")}
-                                className={`px-4 py-2 rounded-full text-sm font-medium ${activeCategory === "without_button" ? "bg-blue-500 text-white" : "text-gray-700 hover:bg-gray-300"}`}
+                                onClick={() => setActivecampaign_type("without_button")}
+                                className={`px-4 py-2 rounded-full text-sm font-medium ${activecampaign_type === "without_button" ? "bg-blue-500 text-white" : "text-gray-700 hover:bg-gray-300"}`}
                             >
                                 Without Button
                             </button>
@@ -455,8 +459,8 @@ const AllCampaign = () => {
                                         <th className="px-2 py-1 border border-gray-300">Credit</th>
                                         <th className="px-2 py-1 border border-gray-300">Message</th>
                                         <th className="px-2 py-1 border border-gray-300 text-center">Status</th>
-                                        <th className="px-2 py-1 border border-gray-300 text-center">Category</th>
-                                        {activeCategory !== "without_button" && activeCategory !== "all"  && (
+                                        <th className="px-2 py-1 border border-gray-300 text-center">campaign_type</th>
+                                        {activecampaign_type !== "without_button" && activecampaign_type !== "all"  && (
                                             <>
                                                 <th className="px-2 py-1 border border-gray-300 text-center">Button Title</th>
                                                 <th className="px-2 py-1 border border-gray-300 text-center">Button URL</th>
@@ -469,13 +473,13 @@ const AllCampaign = () => {
                                 <tbody>
                                     {loading ? (
                                         <tr>
-                                            <td colSpan={activeCategory === "without_button" ? "9" : "12"} className="text-center py-4 text-gray-500">
+                                            <td colSpan={activecampaign_type === "without_button" ? "9" : "12"} className="text-center py-4 text-gray-500">
                                                 Loading campaigns...
                                             </td>
                                         </tr>
                                     ) : error ? (
                                         <tr>
-                                            <td colSpan={activeCategory === "without_button" ? "9" : "12"} className="text-center py-4 text-red-500">
+                                            <td colSpan={activecampaign_type === "without_button" ? "9" : "12"} className="text-center py-4 text-red-500">
                                                 Error: {error}
                                             </td>
                                         </tr>
@@ -492,7 +496,7 @@ const AllCampaign = () => {
                                                         onClick={() => handleOpenMobileNumberPopup(c)}
                                                         title="Click to view full mobile numbers"
                                                     >
-                                                        <span className="truncate max-w-[20ch]">{c.mobienumbers}</span>
+                                                        <span className="truncate w-[1vw] ">{truncateMessage(c.mobienumbers,15)}</span>
                                                     </td>
                                                     <td className="px-2 py-1 border border-gray-300">{new Date(c.startdate).toLocaleDateString()}</td>
                                                     <td className="px-2 py-1 border border-gray-300">{c.deductedCredits || 0}</td> {/* Display deducted credits */}
@@ -501,32 +505,29 @@ const AllCampaign = () => {
                                                         onClick={() => handleOpenMessagePopup(c)}
                                                         title="Click to view full message"
                                                     >
-                                                        {truncateMessage(c.message, 50)}
+                                                        {truncateMessage(c.message, 20)}
                                                     </td>
-                                                    <td className="px-2 py-1 border border-gray-300 text-center"
-                                                        onClick={() => handleOpenEditPopup(c)} 
-                                                    >
-                                                        <span className={`px-2 py-[2px] text-xs rounded-full ${statusClass}`} 
-                                                        >
+                                                    <td className="px-2 py-1 border border-gray-300 text-center">
+                                                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusClass}`}>
                                                             {c.status}
                                                         </span>
                                                     </td>
                                                     <td className="px-2 py-1 border border-gray-300 text-center">
                                                         <span className={`px-2 py-[2px] text-xs rounded-full `}>
-                                                            {c.campaignCategory}
+                                                            {c.campaign_type}
                                                         </span>
                                                     </td>
-                                                    {activeCategory !== "without_button" && activeCategory !== "all" &&  (
+                                                    {activecampaign_type !== "without_button" && activecampaign_type !== "all"  && (
                                                         <>
                                                             <td className="px-2 py-1 border border-gray-300">
-                                                                {c.campaignCategory === "with_button" ? c.buttonTitle : "N/A"}
+                                                                {c.campaign_type === "with_button" ? c.buttonTitle : "N/A"}
                                                             </td>
                                                             <td className="px-2 py-1 border border-gray-300">
-                                                                {c.campaignCategory === "with_button" ? c.buttonUrl : "N/A"}
+                                                                {c.campaign_type === "with_button" ? c.buttonUrl : "N/A"}
                                                             </td>
                                                             <td className="px-2 py-1 border border-gray-300">
-                                                                {c.campaignCategory === "with_button" ? c.buttonNumber : "N/A"}
-                                                            </td>
+                                                                {c.campaign_type === "with_button" ? c.buttonNumber : "N/A"}
+                                                            </td >
                                                         </>
                                                     )}
                                                     <td className="px-2 py-1 border border-gray-300">
@@ -537,7 +538,7 @@ const AllCampaign = () => {
                                                             >
                                                                 <CiEdit />
                                                             </button>
-                                                            {c.campaignCategory === "with_button" && activeCategory !== "all"  && (
+                                                            {c.campaign_type === "with_button" && activecampaign_type !== "all"  && (
                                                                 <button
                                                                     onClick={() => handleOpenButtonDetailsPopup(c)}
                                                                     className="text-purple-600 hover:text-purple-800 border border-purple-600 hover:border-purple-800 px-1 py-0.5 rounded-full"
@@ -553,8 +554,7 @@ const AllCampaign = () => {
                                                             >
                                                                 <CiBadgeDollar />
                                                             </button>
-
-                                                                                                                        <button
+                                                            <button
                                                                 onClick={() => handleOpenDownloadOptionsPopup(c)}
                                                                 className="text-gray-600 hover:text-gray-800 border border-gray-600 hover:border-gray-800 px-1 py-0.5 rounded-full"
                                                                 title="Download Files"
@@ -574,7 +574,7 @@ const AllCampaign = () => {
                                         })
                                     ) : (
                                         <tr>
-                                            <td colSpan={activeCategory === "without_button" ? "9" : "12"} className="text-center py-3 text-gray-500 border border-gray-300">
+                                            <td colSpan={activecampaign_type === "without_button" ? "9" : "12"} className="text-center py-3 text-gray-500 border border-gray-300">
                                                 No campaigns found
                                             </td>
                                         </tr>
@@ -798,6 +798,10 @@ const AllCampaign = () => {
                             Button Details for "{selectedButtonCampaign.campaignname}"
                         </h2>
                         <div className="mb-2">
+                            <p className="font-semibold text-black">Status:</p>
+                            <p className="text-gray-700">{selectedButtonCampaign.status}</p>
+                        </div>
+                        <div className="mb-2">
                             <p className="font-semibold text-black">Button Title:</p>
                             <p className="text-gray-700">{selectedButtonCampaign.buttonTitle}</p>
                         </div>
@@ -839,6 +843,10 @@ const AllCampaign = () => {
                         <h2 className="text-lg font-bold mb-4 text-black">
                             Download Files for "{selectedDownloadCampaign.campaignname}"
                         </h2>
+                        <div className="mb-2">
+                            <p className="font-semibold text-black">Status:</p>
+                            <p className="text-gray-700">{selectedDownloadCampaign.status}</p>
+                        </div>
                         <div className="flex flex-col gap-3">
                             <button
                                 onClick={handleDownloadImage}
