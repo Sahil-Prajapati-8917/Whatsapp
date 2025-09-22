@@ -43,7 +43,7 @@ const Header = ({ toggleSidebar }) => {
     };
 
     return (
-        <header className="flex w-full mb-5 justify-between md:justify-end items-center bg-white pr-4 md:px-8 py-4 border-b border-gray-300 fixed top-0 z-40">
+        <header className="flex w-full mb-5 justify-between md:justify-end items-center bg-white pr-4 md:px-8 py-4 border-b border-gray-300 fixed top-0 z-10">
             <div className="md:hidden">
                 <button onClick={toggleSidebar} className="bg-transparent text-black focus:outline-none">
                     <HiOutlineMenuAlt2 size={24} />

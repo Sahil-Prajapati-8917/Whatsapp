@@ -1,4 +1,4 @@
-import { useState } from "react"; // Removed React as it's not directly used
+import { useState, useEffect } from "react"; // Removed React as it's not directly used
 import { useNavigate } from "react-router-dom";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import toast from "react-hot-toast";
@@ -10,6 +10,14 @@ const AdminLogin = () => {
     const [mobile_number, setMobileNumber] = useState(""); // Changed from username to mobile_number
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
+
+    // Check if user is already logged in
+    useEffect(() => {
+        const token = localStorage.getItem('token');
+        if (token) {
+            navigate("/dashboard");
+        }
+    }, [navigate]);
 
     const handleLogin = async (e) => {
         e.preventDefault();

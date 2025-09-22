@@ -1,11 +1,12 @@
 // File: src/pages/allcampaign.jsx
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { CiEdit, CiSearch, CiImport } from "react-icons/ci";
 import { IoTrashOutline, IoClose } from "react-icons/io5";
 import { FaDownload } from "react-icons/fa"; // Import FaDownload icon
 import toast from "react-hot-toast";
 import axios from "axios";
 import { CiBadgeDollar } from "react-icons/ci";
+import { useCampaigns } from "../hooks/useCampaigns";
 // Status options with colors
 const statusOptions = [
     { name: "Compeleted", color: "bg-green-100 text-green-700" },
@@ -17,16 +18,16 @@ const statusOptions = [
 
 const AllCampaign = () => {
     const [searchTerm, setSearchTerm] = useState("");
-    const [campaigns, setCampaigns] = useState([]);
     const [filteredCampaigns, setFilteredCampaigns] = useState([]);
     const [showDeletePopup, setShowDeletePopup] = useState(false);
     const [selectedCampaign, setSelectedCampaign] = useState(null);
     const [showEditPopup, setShowEditPopup] = useState(false);
     const [showDeductCreditPopup, setShowDeductCreditPopup] = useState(false); // New state for deduct credit popup
     const [deductAmount, setDeductAmount] = useState(""); // State for deduction amount input
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
     const [activecampaign_type, setActivecampaign_type] = useState("all"); // "all", "with_button", "without_button"
+
+    // Use SWR for data fetching
+    const { campaigns, isLoading, error, mutate } = useCampaigns();
 
     // new state for message popup
     const [showMessagePopup, setShowMessagePopup] = useState(false);
@@ -56,56 +57,7 @@ const AllCampaign = () => {
         return strippedMessage;
     };
 
-    const fetchCampaigns = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const token = localStorage.getItem('token');
-            if (!token) {
-                throw new Error('No authentication token found.');
-            }
-            const promise = axios.get(`${import.meta.env.VITE_API_URL}/api/auth/a_campaigns`, {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
 
-            toast.promise(promise, {
-                loading: 'Fetching campaigns...',
-                success: 'Campaigns loaded!',
-                error: 'Failed to load campaigns.',
-            });
-
-            const response = await promise;
-            const campaignsWithButtonInfo = response.data.campaigns.map(campaign => {
-                // Use campaign.campaign_type directly if available, otherwise derive it
-                const determinedCampaignType = campaign.campaign_type 
-                    ? campaign.campaign_type 
-                    : (campaign.deductedCredits > 0 ? "with_button" : "without_button");
-
-                return {
-                    ...campaign,
-                    campaign_type: determinedCampaignType,
-                    ...(determinedCampaignType === "with_button" && {
-                        buttonTitle: campaign.button_title || "N/A", // Use button_title from provided data
-                        buttonUrl: campaign.button_url || "N/A",     // Use button_url from provided data
-                        buttonNumber: campaign.button_number || "N/A", // Use button_number from provided data
-                    }),
-                    fileUrls: campaign.fileUrls ? campaign.fileUrls.map(url => `${import.meta.env.VITE_API_URL}${url.startsWith('/') ? url : '/' + url}`) : []
-                };
-            });
-            setCampaigns(campaignsWithButtonInfo);
-        } catch (err) {
-            setError(err.message || 'Failed to fetch campaigns.');
-        } finally {
-            setLoading(false);
-        }
-    }, []); // Empty dependency array for useCallback
-
-    // Fetch campaigns from API
-    useEffect(() => {
-        fetchCampaigns();
-    }, [fetchCampaigns]); // Depend on fetchCampaigns
 
     // Filter campaigns by search and campaign_type
     useEffect(() => {
@@ -147,10 +99,10 @@ const AllCampaign = () => {
                         Authorization: `Bearer ${token}`
                     }
                 });
-                const updatedCampaigns = campaigns.filter((c) => c._id !== selectedCampaign._id);
-                setCampaigns(updatedCampaigns);
                 toast.success(`Campaign "${selectedCampaign.campaignname}" deleted`);
                 handleCloseDeletePopup();
+                // Refresh data using SWR mutate
+                mutate();
             } catch (err) {
                 toast.error(err.response?.data?.error || 'Failed to delete campaign.');
             }
@@ -179,12 +131,10 @@ const AllCampaign = () => {
                         Authorization: `Bearer ${token}`
                     }
                 });
-                const updated = campaigns.map((c) =>
-                    c._id === selectedCampaign._id ? { ...c, status } : c
-                );
-                setCampaigns(updated);
                 toast.success(`Status updated to "${status}"`);
                 handleCloseEditPopup();
+                // Refresh data using SWR mutate
+                mutate();
             } catch (err) {
                 toast.error(err.response?.data?.error || 'Failed to update campaign status.');
             }
@@ -278,7 +228,8 @@ const AllCampaign = () => {
 
                 toast.success(response.data.message);
                 handleCloseDeductCreditPopup();
-                fetchCampaigns(); 
+                // Refresh data using SWR mutate
+                mutate();
             } catch (err) {
                 toast.error(err.response?.data?.error || 'Failed to deduct credits.');
             }
@@ -471,7 +422,7 @@ const AllCampaign = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {loading ? (
+                                    {isLoading ? (
                                         <tr>
                                             <td colSpan={activecampaign_type === "without_button" ? "9" : "12"} className="text-center py-4 text-gray-500">
                                                 Loading campaigns...

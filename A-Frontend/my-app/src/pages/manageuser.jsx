@@ -1,14 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
 import { CiDollar, CiSearch } from "react-icons/ci";
 import { IoTrashOutline, IoClose } from "react-icons/io5";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
+import { useUsers } from "../hooks/useUsers";
 
 const ManageUser = () => {
     const navigate = useNavigate();
-    const [allUsers, setAllUsers] = useState([]); // State to hold all users fetched from API
     const [searchTerm, setSearchTerm] = useState("");
     const [filteredUsers, setFilteredUsers] = useState([]);
 
@@ -22,51 +20,9 @@ const ManageUser = () => {
     const [showDeletePopup, setShowDeletePopup] = useState(false);
     const [showResellerProfilePopup, setShowResellerProfilePopup] = useState(false);
     const [selectedResellerProfile, setSelectedResellerProfile] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
 
-    const API_URL = import.meta.env.VITE_API_URL;
-
-    const fetchUsers = async () => {
-        setLoading(true);
-        setError(null);
-        const fetchUsersPromise = new Promise(async (resolve, reject) => {
-            try {
-                const token = localStorage.getItem("token");
-                if (!token) {
-                    throw new Error("No authentication token found.");
-                }
-
-                const response = await fetch(`${API_URL}/api/auth/allusers`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.error || "Failed to fetch users.");
-                }
-
-                const data = await response.json();
-                setAllUsers(data.users); // Assuming the API returns an object with a 'users' array
-                setFilteredUsers(data.users);
-                resolve("Users loaded successfully!");
-            } catch (err) {
-                console.error("Error fetching users:", err);
-                setError(err.message);
-                reject(err.message);
-            } finally {
-                setLoading(false);
-            }
-        });
-
-        toast.promise(fetchUsersPromise, {
-            loading: "Loading users...",
-            success: (message) => message,
-            error: (err) => `Error: ${err}`,
-        });
-    };
+    // Use SWR for data fetching
+    const { users, isLoading, error, mutate } = useUsers();
 
     const fetchResellerProfile = async (resellerId) => {
         const fetchResellerPromise = new Promise(async (resolve, reject) => {
@@ -76,7 +32,7 @@ const ManageUser = () => {
                     throw new Error("No authentication token found.");
                 }
 
-                const response = await fetch(`${API_URL}/api/auth/users/${resellerId}`, {
+                const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/users/${resellerId}`, {
                     headers: {
                         Authorization: `Bearer ${token}`,
                     },
@@ -103,23 +59,20 @@ const ManageUser = () => {
         });
     };
 
-    useEffect(() => {
-        fetchUsers();
-    }, [API_URL]);
-
+    // Filter users by search term
     useEffect(() => {
         const term = searchTerm.toLowerCase();
-    const filtered = allUsers.filter((user) =>
-        Object.values(user).some((value) => {
-            // Ensure value is not null or undefined before calling toString()
-            if (value === null || value === undefined) {
-                return false;
-            }
-            return value.toString().toLowerCase().includes(term);
-        })
-    );
+        const filtered = users.filter((user) =>
+            Object.values(user).some((value) => {
+                // Ensure value is not null or undefined before calling toString()
+                if (value === null || value === undefined) {
+                    return false;
+                }
+                return value.toString().toLowerCase().includes(term);
+            })
+        );
         setFilteredUsers(filtered);
-    }, [searchTerm, allUsers]); // Depend on allUsers to re-filter when data changes
+    }, [searchTerm, users]); // Depend on users from SWR to re-filter when data changes
 
     useEffect(() => {
         if (showPopup && inputRef.current) {
@@ -177,7 +130,7 @@ const ManageUser = () => {
                         throw new Error("No authentication token found.");
                     }
 
-                    const response = await fetch(`${API_URL}/api/auth/users/${selectedUser._id}/credits`, {
+                    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/users/${selectedUser._id}/credits`, {
                         method: "PUT",
                         headers: {
                             "Content-Type": "application/json",
@@ -191,8 +144,8 @@ const ManageUser = () => {
                         throw new Error(errorData.error || "Failed to update credits.");
                     }
 
-                    // After successful update, re-fetch users to get the latest data
-                    await fetchUsers();
+                    // Refresh data using SWR mutate
+                    mutate();
                     resolve(`Credits updated for "${selectedUser.username}"`);
                 } catch (err) {
                     console.error("Error updating credits:", err);
@@ -230,7 +183,7 @@ const ManageUser = () => {
                         throw new Error("No authentication token found.");
                     }
 
-                    const response = await fetch(`${API_URL}/api/auth/deleteuser/${selectedUser._id}`, {
+                    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/deleteuser/${selectedUser._id}`, {
                         method: "DELETE",
                         headers: {
                             Authorization: `Bearer ${token}`,
@@ -242,8 +195,8 @@ const ManageUser = () => {
                         throw new Error(errorData.error || "Failed to delete user.");
                     }
 
-                    // After successful deletion, re-fetch users
-                    await fetchUsers();
+                    // Refresh data using SWR mutate
+                    mutate();
                     resolve(`User "${selectedUser.username}" deleted`);
                 } catch (err) {
                     console.error("Error deleting user:", err);
@@ -324,7 +277,7 @@ const ManageUser = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {loading ? (
+                                {isLoading ? (
                                     <tr>
                                         <td colSpan="9" className="text-center py-4 text-gray-500">
                                             Loading users...

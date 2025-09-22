@@ -1,52 +1,9 @@
 // src/components/Dashboard.js
-import { useState, useEffect } from "react";
-import Header from "../components/Header";
-import Sidebar from "../components/Sidebar";
-import axios from "axios";
-import toast from "react-hot-toast";
+import { useDashboardStats } from "../hooks/useDashboardStats";
 
 const Dashboard = () => {
-    const [dashboardStats, setDashboardStats] = useState({
-        runningCampaign: "00",
-        pendingCampaign: "00",
-        totalCampaigns: "00",
-        accountCount: "00",
-        resellerCount: "00",
-        userCount: "00",
-    });
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-
-    useEffect(() => {
-        const fetchDashboardStats = async () => {
-            try {
-                const token = localStorage.getItem('token');
-                if (!token) {
-                    throw new Error('No authentication token found.');
-                }
-                const promise = axios.get(`${import.meta.env.VITE_API_URL}/api/auth/dashboard-stats`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                });
-
-                toast.promise(promise, {
-                    loading: 'Fetching dashboard stats...',
-                    success: 'Dashboard stats loaded!',
-                    error: 'Failed to load dashboard stats.',
-                });
-
-                const response = await promise;
-                setDashboardStats(response.data);
-            } catch (err) {
-                setError(err.message || 'Failed to fetch dashboard statistics.');
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchDashboardStats();
-    }, []);
+    // Use SWR for data fetching
+    const { dashboardStats } = useDashboardStats();
 
     const stats = [
         { title: "Running Campaign", value: dashboardStats.runningCampaign },

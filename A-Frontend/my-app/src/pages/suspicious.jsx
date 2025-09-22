@@ -1,57 +1,16 @@
 // File: src/pages/suspicious.jsx
-import React, { useState, useEffect } from "react";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
+import { useState, useEffect } from "react";
 import { CiSearch } from "react-icons/ci";
-import toast, { Toaster } from "react-hot-toast"; // Assuming toast is available for notifications
+import toast from "react-hot-toast";
+import { useSuspiciousActivities } from "../hooks/useSuspiciousActivities";
 
 const Suspicious = () => {
-    const [suspiciousActivities, setSuspiciousActivities] = useState([]);
     const [searchTerm, setSearchTerm] = useState("");
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
 
-    const API_URL = import.meta.env.VITE_API_URL;
+    // Use SWR for data fetching
+    const { activities, isLoading, error } = useSuspiciousActivities();
 
-    useEffect(() => {
-        const fetchSuspiciousActivitiesPromise = new Promise(async (resolve, reject) => {
-            try {
-                const token = localStorage.getItem("token");
-                if (!token) {
-                    throw new Error("No authentication token found.");
-                }
-
-                const response = await fetch(`${API_URL}/api/auth/suspiciousactivity`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.error || "Failed to fetch suspicious activities.");
-                }
-
-                const data = await response.json();
-                setSuspiciousActivities(data.activities);
-                resolve("Suspicious activities loaded successfully!");
-            } catch (err) {
-                console.error("Error fetching suspicious activities:", err);
-                setError(err.message);
-                reject(err.message);
-            } finally {
-                setLoading(false);
-            }
-        });
-
-        toast.promise(fetchSuspiciousActivitiesPromise, {
-            loading: "Loading suspicious activities...",
-            success: (message) => message,
-            error: (err) => `Error: ${err}`,
-        });
-    }, [API_URL]);
-
-    const filteredActivities = suspiciousActivities.filter((activity) => {
+    const filteredActivities = activities.filter((activity) => {
         const searchTermLower = searchTerm.toLowerCase();
         return Object.values(activity).some(value =>
             String(value).toLowerCase().includes(searchTermLower)
@@ -94,7 +53,11 @@ const Suspicious = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                { error ? (
+                                {isLoading ? (
+                                    <tr>
+                                        <td colSpan="5" className="px-2 py-1 text-center text-gray-500">Loading suspicious activities...</td>
+                                    </tr>
+                                ) : error ? (
                                     <tr>
                                         <td colSpan="5" className="px-2 py-1 text-center text-red-500">Error: {error}</td>
                                     </tr>

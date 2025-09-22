@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { toast } from "react-hot-toast";
@@ -9,6 +9,14 @@ const Login = () => {
     const [mobile_number, setMobileNumber] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
+
+    // Check if user is already logged in
+    useEffect(() => {
+        const token = localStorage.getItem('token');
+        if (token) {
+            navigate("/dashboard");
+        }
+    }, [navigate]);
 
     const handleLogin = async (e) => {
         e.preventDefault();
@@ -35,7 +43,7 @@ const Login = () => {
                 }
 
                 localStorage.setItem("token", data.token);
-                 window.location.href = "/dashboard";
+                navigate("/dashboard");
                 resolve("Logged in successfully!");
             } catch (err) {
                 reject(err);

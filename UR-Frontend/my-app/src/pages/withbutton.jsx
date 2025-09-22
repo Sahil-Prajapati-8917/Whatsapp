@@ -52,8 +52,16 @@ const Withbutton = () => {
 
     const handleMobileNumbersChange = (e) => {
         const { value } = e.target;
-        setMobileNumbers(value);
-        setTypedNumbers(value); // Assuming all manual input is "typed" for simplicity
+        // Only allow numbers and commas
+        const numericValue = value.replace(/[^0-9,]/g, '');
+
+        // Format the numbers with commas after every 10 digits
+        const formattedValue = numericValue
+            .replace(/,/g, '') // Remove existing commas
+            .replace(/(\d{10})(?=\d)/g, '$1,'); // Add comma after every 10 digits
+
+        setMobileNumbers(formattedValue);
+        setTypedNumbers(formattedValue); // Assuming all manual input is "typed" for simplicity
     };
 
     const handleMobileNumbersPaste = (e) => {
@@ -180,9 +188,8 @@ const Withbutton = () => {
                         </div>
                     )}
                 </div>
-                <main className="p-8 flex-1 overflow-y-auto py-1">
+                <main className="md:p-8 p-2 flex-1 overflow-y-auto py-1">
                     <div className="bg-white p-6 rounded-lg shadow-xl">
-
                         {/* Top Row: Campname and Submit */}
                         <div className="flex items-center mb-6">
                             <input
@@ -190,11 +197,11 @@ const Withbutton = () => {
                                 placeholder="Campaign name"
                                 value={campname}
                                 onChange={(e) => setCampname(e.target.value)}
-                                className="flex-1 max-w-xs p-2 h-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-700"
+                                className="flex-1 max-w-xs p-2 h-10 mr-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-700"
                             />
                             <button
                                 onClick={handleSubmit}
-                                className="px-6 h-10 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition duration-150 ease-in-out font-medium flex items-center ml-auto"
+                                className="px-6 h-10 bg-blue-600  text-white rounded-full hover:bg-blue-700 transition duration-150 ease-in-out font-medium flex items-center ml-auto"
                             >
                                 Submit
                             </button>

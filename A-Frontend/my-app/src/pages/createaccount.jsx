@@ -1,6 +1,4 @@
-import React, { useState ,useEffect} from "react";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
+import { useState } from "react";
 import { FaUser, FaEye, FaEyeSlash } from "react-icons/fa";
 import { CiPhone, CiMail, CiLock } from "react-icons/ci";
 import { toast, Toaster } from "react-hot-toast";
@@ -12,28 +10,6 @@ const CreateAccount = () => {
     if (!token) {
         window.location.href = "/";
     }
-    const [user, setUser] = useState(null); // State to store user data
-    
-        useEffect(() => {
-            const fetchProfile = async () => {
-                try {
-                    const token = localStorage.getItem("token");
-                    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/profile`, {
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                    });
-                    const data = await response.json();
-                    if (!response.ok) {
-                        throw new Error(data.error || "Failed to fetch profile");
-                    }
-                    setUser(data.user);
-                } catch (error) {
-                    toast.error(error.message);
-                }
-            };
-            fetchProfile();
-        }, []);
     const [formData, setFormData] = useState({
         firstName: "",
         lastName: "",
@@ -91,13 +67,15 @@ const CreateAccount = () => {
             return;
         }
 
+        // Create account promise for toast.promise
+        const createAccountPromise = new Promise(async (resolve, reject) => {
             try {
-                const token = localStorage.getItem("token"); // Get the token
+                const token = localStorage.getItem("token");
                 const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/createaccount`, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`, // Add Authorization header
+                        Authorization: `Bearer ${token}`,
                     },
                     body: JSON.stringify({
                         username: `${formData.firstName}${formData.lastName}`,
@@ -109,25 +87,33 @@ const CreateAccount = () => {
                     }),
                 });
 
-            const data = await response.json();
+                const data = await response.json();
 
-            if (!response.ok) {
-                throw new Error(data.error || "Something went wrong");
+                if (!response.ok) {
+                    throw new Error(data.error || "Something went wrong");
+                }
+
+                // Reset form on success
+                setFormData({
+                    firstName: "",
+                    lastName: "",
+                    mobileNo: "",
+                    email: "",
+                    password: "",
+                    confirmPassword: "",
+                });
+
+                resolve("Account created successfully!");
+            } catch (error) {
+                reject(error);
             }
+        });
 
-            toast.success("Account created successfully!");
-
-            setFormData({
-                firstName: "",
-                lastName: "",
-                mobileNo: "",
-                email: "",
-                password: "",
-                confirmPassword: "",
-            });
-        } catch (error) {
-            toast.error(error.message);
-        }
+        toast.promise(createAccountPromise, {
+            loading: 'Creating account...',
+            success: (message) => message,
+            error: (error) => error.message || 'Failed to create account',
+        });
     };
 
     return (

@@ -208,11 +208,11 @@ const WithoutButton = () => {
                                 placeholder="Campaign name"
                                 value={campname}
                                 onChange={(e) => setCampname(e.target.value)}
-                                className="flex-1 max-w-xs p-2 h-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-700"
+                                className="flex-1 max-w-xs p-2 mr-5 h-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-700"
                             />
                             <button
                                 onClick={handleSubmit}
-                                className="px-6 h-10 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition duration-150 ease-in-out font-medium flex items-center ml-auto"
+                                className="px-6 h-10  bg-blue-600 text-white rounded-full hover:bg-blue-700 transition duration-150 ease-in-out font-medium flex items-center ml-auto"
                             >
                                 Submit
                             </button>
