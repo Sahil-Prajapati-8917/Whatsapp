@@ -21,26 +21,33 @@ const path = require('path');
 const jwt = require('jsonwebtoken'); // Assuming jwt is used for authentication
 const getDynamicCollection = require('./models/user'); // Assuming this is how you get user collection
 
-app.use('/public', async (req, res, next) => {
+// Authentication middleware for protected routes
+const authenticateAdmin = async (req, res, next) => {
   try {
     const token = req.headers.authorization?.split(' ')[1];
     if (!token) {
       return res.status(401).json({ error: 'Authentication token missing.' });
     }
+
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const userId = decoded.id;
 
     const usersCollection = getDynamicCollection("users");
     const user = await usersCollection.findOne({ _id: new mongoose.Types.ObjectId(userId) });
 
-    if (!user || user.role !== 'admin') { // Assuming 'admin' is the role for authorized access
+    if (!user || user.role !== 'admin') {
       return res.status(403).json({ error: 'Access denied. Only administrators can access files directly.' });
     }
-    next(); // If authenticated as admin, proceed to serve the file
+
+    req.user = user; // Attach user to request object
+    next();
   } catch (err) {
     return res.status(401).json({ error: 'Invalid or expired token.' });
   }
-}, express.static(path.join(__dirname, 'public')));
+};
+
+// Apply authentication middleware to /public route
+app.use('/public', authenticateAdmin, express.static(path.join(__dirname, 'public')));
 
 
 mongoose.connect(process.env.MONGO_URI, {
